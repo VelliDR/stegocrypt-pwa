@@ -138,6 +138,11 @@ export function initHideTab(): void {
             payloadBytes += new TextEncoder().encode(textDecoy.value).length + 64;
         }
 
+        if (payloadBytes === 0) {
+            containerRiskIndicator.style.display = 'none';
+            return;
+        }
+
         const lsbMode: LsbMode = density1lsbRadio.checked ? 1 : 2;
         const bufCopy = currentCarrierImageData.data.buffer.slice(0);
 
@@ -161,12 +166,17 @@ export function initHideTab(): void {
         });
     }
 
+    const containerImageSettings = document.getElementById('container-image-settings');
+
     function updateHideModeUI(): void {
         const isText = typeTextRadio.checked;
         const isFile = typeFileRadio.checked;
         const isInv = typeInvisibleRadio.checked;
 
         containerImageInput.style.display = isInv ? 'none' : 'block';
+        if (containerImageSettings) {
+            containerImageSettings.style.display = isInv ? 'none' : 'block';
+        }
         containerDensityInput.style.display = isInv ? 'none' : 'block';
         containerScatterInput.style.display = isInv ? 'none' : 'block';
         containerMethodInput.style.display = isInv ? 'none' : 'block';
@@ -204,17 +214,17 @@ export function initHideTab(): void {
     scatterModeSeq.addEventListener('change', () => { syncSequentialCompatibility(); updateRiskAssessment(); });
 
     invTypeVariation.addEventListener('change', () => {
-        lblTextCover.textContent = "Taşıyıcı Emoji veya Mesaj";
-        textCover.placeholder = "Örn: 🛡️ veya Selamlar 🚀";
+        lblTextCover.textContent = "Taşıyıcı Metin veya Karakter";
+        textCover.placeholder = "Örn: Merhaba veya tek bir karakter";
         if (textCover.value === "Selam, toplantı notlarını ekte bulabilirsin.") {
-            textCover.value = "🛡️";
+            textCover.value = "Merhaba";
         }
     });
 
     invTypeZerowidth.addEventListener('change', () => {
-        lblTextCover.textContent = "Kılıf Mesajı (Görünecek Masum Metin)";
+        lblTextCover.textContent = "Görünür Metin";
         textCover.placeholder = "Örn: Merhaba, nasılsın?";
-        if (textCover.value === "🛡️") {
+        if (textCover.value === "Merhaba") {
             textCover.value = "Selam, toplantı notlarını ekte bulabilirsin.";
         }
     });
@@ -236,6 +246,8 @@ export function initHideTab(): void {
         passStrengthText.textContent = res.label;
     });
 
+    const labelCarrierHide = getEl<HTMLElement>('label-carrier-hide');
+
     fileHideInput.addEventListener('change', async () => {
         const file = fileHideInput.files?.[0];
         if (!file) return;
@@ -249,17 +261,20 @@ export function initHideTab(): void {
 
             currentCarrierImageData = await ImageEngine.loadImageData(file);
             setPreviewImage(previewHide, file);
+            dropzoneHide.classList.add('has-file');
+            labelCarrierHide.textContent = file.name;
 
             const totalChannels = currentCarrierImageData.width * currentCarrierImageData.height * 3;
             const cap1Kb = Math.floor(Math.max(0, (totalChannels - 512) / 8) / 1024);
             const cap2Kb = Math.floor(Math.max(0, ((totalChannels - 512) * 2) / 8) / 1024);
-            carrierInfoBadge.textContent = `📐 ${currentCarrierImageData.width}×${currentCarrierImageData.height} px • Maks Kapasite: ~${cap1Kb} KB (1-LSB) / ~${cap2Kb} KB (2-LSB)`;
-            carrierInfoBadge.style.display = 'block';
+            carrierInfoBadge.textContent = `${currentCarrierImageData.width} × ${currentCarrierImageData.height} px · Kapasite: ~${cap1Kb} KB (1-LSB) / ~${cap2Kb} KB (2-LSB)`;
+            carrierInfoBadge.style.display = 'flex';
 
             updateRiskAssessment();
         } catch (err: any) {
             currentCarrierImageData = null;
             carrierInfoBadge.style.display = 'none';
+            dropzoneHide.classList.remove('has-file');
             showStatus(`Görsel yüklenemedi: ${err.message}`, false);
         }
     });
@@ -273,7 +288,9 @@ export function initHideTab(): void {
     fileSecretInput.addEventListener('change', () => {
         selectedSecretFile = fileSecretInput.files?.[0] || null;
         if (selectedSecretFile) {
-            labelSecretFile.textContent = `📁 ${selectedSecretFile.name} (${Math.round(selectedSecretFile.size / 1024)} KB)`;
+            dropzoneSecretFile.classList.add('has-file');
+            const sizeKb = Math.max(1, Math.round(selectedSecretFile.size / 1024));
+            labelSecretFile.textContent = `${selectedSecretFile.name} (${sizeKb} KB)`;
         }
         updateRiskAssessment();
     });
@@ -318,8 +335,8 @@ export function initHideTab(): void {
 
                 let finalInvisibleText: string;
                 if (invTypeVariation.checked) {
-                    updateProgress(70, "Emoji Varyasyon Seçicilerine (VS1-VS16) kodlanıyor...");
-                    const carrier = textCover.value || "🛡️";
+                    updateProgress(70, "Varyasyon seçicilerine (VS1–VS16) kodlanıyor...");
+                    const carrier = textCover.value || "Merhaba";
                     finalInvisibleText = VariationSelectorEngine.encode(encryptedBytes, carrier);
                 } else {
                     updateProgress(70, "Sıfır genişlikli karakterlere kodlanıyor...");
@@ -331,13 +348,13 @@ export function initHideTab(): void {
                 textInvisibleOutput.value = finalInvisibleText;
                 const utf8Len = new TextEncoder().encode(finalInvisibleText).length;
                 const qrOk = utf8Len <= QREngine.MAX_QR_BYTES;
-                invisibleByteInfo.textContent = `Çıktı boyutu: ${utf8Len} UTF-8 bayt • ${qrOk ? 'QR Kod ile paylaşılabilir (≤ 2300 B)' : 'QR sınırını (> 2300 B) aşıyor — metin olarak kopyalayın'}`;
+                invisibleByteInfo.textContent = `Çıktı boyutu: ${utf8Len} UTF-8 bayt · ${qrOk ? 'QR kod ile paylaşılabilir (≤ 2300 B)' : 'QR sınırını (> 2300 B) aşıyor — metin olarak kopyalayın'}`;
                 invisibleByteInfo.style.color = qrOk ? 'var(--md-primary)' : 'var(--md-warning)';
 
                 containerInvisibleOutput.style.display = 'block';
                 containerQrPreview.style.display = 'none';
-                updateProgress(100, "Gizli metin başarıyla oluşturuldu!");
-                showStatus("Gizli metin hazır! WhatsApp veya sosyal medyaya kopyalayabilirsiniz.", true);
+                updateProgress(100, "Gizli metin oluşturuldu.");
+                showStatus("Gizli metin hazır. Panoya kopyalayıp paylaşabilirsiniz.", true);
                 return;
             }
 
@@ -389,11 +406,11 @@ export function initHideTab(): void {
             if (isDeniable) {
                 passDecoyStr = passDecoy.value;
                 if (!passDecoyStr || passDecoyStr.trim().length === 0 || !textDecoy.value.trim()) {
-                    showStatus("Lütfen tuzak katman mesajı ve parolasını doldurun.", false);
+                    showStatus("Lütfen kılıf katman mesajı ve parolasını doldurun.", false);
                     return;
                 }
                 if (passDecoyStr === pass) {
-                    showStatus("Tuzak parola ile gerçek parola aynı olamaz.", false);
+                    showStatus("Kılıf parola ile ana parola aynı olamaz.", false);
                     return;
                 }
                 decoyBytes = new TextEncoder().encode(textDecoy.value);
@@ -427,13 +444,13 @@ export function initHideTab(): void {
             );
 
             generatedPngBlob = new Blob([workerResult.pngBytes], { type: 'image/png' });
-            btnShare.style.display = 'block';
+            btnShare.style.display = 'inline-flex';
             const modeText = distribution === 'adaptive'
-                ? ' (İçerik Duyarlı Doku Kafesi)'
+                ? ' (İçerik Duyarlı Doku)'
                 : distribution === 'sequential'
                 ? ' (Format v1 Sıralı)'
                 : '';
-            showStatus(`Şifreleme ve görsel içine gömme${modeText} başarıyla tamamlandı! İndirebilirsiniz.`, true);
+            showStatus(`Şifreleme ve gömme tamamlandı${modeText}. PNG dosyasını indirebilirsiniz.`, true);
         } catch (err: any) {
             showStatus(`Şifreleme hatası: ${err.message}`, false);
         } finally {

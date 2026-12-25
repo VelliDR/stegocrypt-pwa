@@ -135,4 +135,4 @@ function setupServiceWorker(): void {
 
 setupServiceWorker();
 
-console.log("🌿 StegoCrypt TypeScript v3.1.0 initialized successfully.");
+console.log("StegoCrypt v3.1.0 initialized.");

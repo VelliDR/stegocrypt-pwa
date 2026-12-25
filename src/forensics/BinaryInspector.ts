@@ -162,15 +162,15 @@ export const BinaryInspector = {
         let verdictDetails = "Tüm chunk'lar kurallara uygun ve CRC doğrulamalarından başarıyla geçti.";
 
         if (trailingData) {
-            verdict = "⚠️ IEND Sonrası Gizli Veri Tespit Edildi (Trailing Overlay)";
+            verdict = "IEND Sonrası Gizli Veri Tespit Edildi (Trailing Overlay)";
             verdictLevel = 'alert';
-            verdictDetails = `PNG sonlandırıcı chunk'ından (IEND) sonra ${trailingData.length} bayt ek veri bulundu! İmza: ${trailingData.identifiedSignature}.`;
+            verdictDetails = `PNG sonlandırıcı chunk'ından (IEND) sonra ${trailingData.length} bayt ek veri bulundu. İmza: ${trailingData.identifiedSignature}.`;
         } else if (chunks.some(c => !c.crcValid)) {
-            verdict = "⚠️ Bozuk veya Tahrif Edilmiş Chunk (CRC Uyuşmazlığı)";
+            verdict = "Bozuk veya Tahrif Edilmiş Chunk (CRC Uyuşmazlığı)";
             verdictLevel = 'alert';
             verdictDetails = "Bir veya daha fazla PNG chunk'ında CRC-32 sağlama toplamı tutarsız. Dosya tahrif edilmiş olabilir.";
         } else if (hasTruncatedChunk || iendEndOffset === -1) {
-            verdict = "⚠️ Eksik veya Kesilmiş PNG Yapısı (IEND Bulunamadı)";
+            verdict = "Eksik veya Kesilmiş PNG Yapısı (IEND Bulunamadı)";
             verdictLevel = 'alert';
             verdictDetails = "PNG dosyası sonlandırıcı IEND chunk'ına ulaşmadan kesilmiş veya bozuk chunk uzunluğu içeriyor.";
         }
@@ -258,9 +258,9 @@ export const BinaryInspector = {
         let verdictDetails = "JPEG marker dizisi standart. Not: JPEG kayıplı DCT kullandığından mekânsal LSB steganografisini koruyamaz; ancak EOI overlay veya EXIF enjeksiyonu içerebilir.";
 
         if (trailingData) {
-            verdict = "⚠️ EOI Sonrası Gizli Veri Tespit Edildi (JPEG Overlay)";
+            verdict = "EOI Sonrası Gizli Veri Tespit Edildi (JPEG Overlay)";
             verdictLevel = 'alert';
-            verdictDetails = `JPEG sonlandırıcı marker'ından (FF D9) sonra ${trailingData.length} bayt ek veri bulundu! İmza: ${trailingData.identifiedSignature}.`;
+            verdictDetails = `JPEG sonlandırıcı marker'ından (FF D9) sonra ${trailingData.length} bayt ek veri bulundu. İmza: ${trailingData.identifiedSignature}.`;
         }
 
         return {

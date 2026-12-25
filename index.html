@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
-    <title>StegoCrypt - TypeScript v3.1.0 High-Security Steganography</title>
+    <title>StegoCrypt — Görsel ve Metin Steganografi</title>
+    <meta name="description" content="Tarayıcıda tamamen yerel çalışan görsel ve metin steganografi, şifreleme ve steganaliz aracı.">
     <meta name="theme-color" content="#131614">
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/x-icon" href="./favicon.ico">
@@ -12,20 +13,20 @@
     <link rel="apple-touch-icon" href="./icon-192.png">
     <link rel="stylesheet" href="./src/styles/main.css">
     <style>
-        /* Kritik çevrimdışı fallback ve ilk boyama (FOUC / 90lar stili önleme) */
+        /* Kritik çevrimdışı fallback ve ilk boyama */
         :root {
             --md-surface: #131614;
             --md-surface-container: #1b1f1c;
-            --md-on-surface: #e1e3df;
-            --md-outline-variant: #2d332e;
+            --md-on-surface: #e4e7e3;
+            --md-outline-variant: #2a312c;
             --md-primary: #8eba96;
         }
         body {
             background-color: #131614;
-            color: #e1e3df;
+            color: #e4e7e3;
             font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             margin: 0;
-            padding: 24px 16px;
+            padding: 28px 16px 40px;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
@@ -35,12 +36,12 @@
         }
         .m3-card {
             width: 100%;
-            max-width: 580px;
+            max-width: 680px;
             background-color: #1b1f1c;
-            border-radius: 28px;
+            border-radius: 24px;
             padding: 28px;
-            border: 1px solid #2d332e;
-            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+            border: 1px solid #2a312c;
+            box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
             box-sizing: border-box;
         }
     </style>
@@ -48,221 +49,275 @@
 </head>
 <body>
 
+<!-- Paylaşılan SVG İkon Seti -->
+<svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <defs>
+        <symbol id="ic-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l7 3v5c0 4.6-2.9 8.5-7 10-4.1-1.5-7-5.4-7-10V6l7-3z"/>
+            <rect x="9" y="9" width="2.2" height="2.2" fill="currentColor" stroke="none"/>
+            <rect x="12.8" y="9" width="2.2" height="2.2" fill="currentColor" stroke="none" opacity="0.45"/>
+            <rect x="9" y="12.8" width="2.2" height="2.2" fill="currentColor" stroke="none" opacity="0.45"/>
+            <rect x="12.8" y="12.8" width="2.2" height="2.2" fill="currentColor" stroke="none"/>
+        </symbol>
+        <symbol id="ic-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="10" rx="2"/>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+        </symbol>
+        <symbol id="ic-unlock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="10" rx="2"/>
+            <path d="M8 11V7a4 4 0 0 1 7.6-1.7"/>
+        </symbol>
+        <symbol id="ic-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+            <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+            <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+            <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+            <line x1="7" y1="12" x2="17" y2="12"/>
+        </symbol>
+        <symbol id="ic-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <circle cx="9" cy="10" r="1.5"/>
+            <path d="M21 15l-4.5-4.5L7 20"/>
+        </symbol>
+        <symbol id="ic-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 3 14 8 19 8"/>
+        </symbol>
+        <symbol id="ic-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7V5h16v2"/>
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="9" y1="19" x2="15" y2="19"/>
+        </symbol>
+        <symbol id="ic-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+        </symbol>
+        <symbol id="ic-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+        </symbol>
+        <symbol id="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="12" height="12" rx="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </symbol>
+        <symbol id="ic-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+            <path d="M10 11v6"/>
+            <path d="M14 11v6"/>
+            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+        </symbol>
+        <symbol id="ic-qr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <path d="M14 14h3v3h-3z"/>
+            <path d="M20 14v3h1"/>
+            <path d="M14 20h7"/>
+        </symbol>
+        <symbol id="ic-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/>
+            <circle cx="12" cy="12" r="3"/>
+        </symbol>
+        <symbol id="ic-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.94 17.94A10.6 10.6 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94"/>
+            <path d="M9.9 4.24A9.8 9.8 0 0 1 12 4c6.5 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19"/>
+            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+            <line x1="2" y1="2" x2="22" y2="22"/>
+        </symbol>
+        <symbol id="ic-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"/>
+            <line x1="4" y1="12" x2="20" y2="12"/>
+            <line x1="4" y1="18" x2="20" y2="18"/>
+            <circle cx="9" cy="6" r="2" fill="var(--md-surface-dim)"/>
+            <circle cx="15" cy="12" r="2" fill="var(--md-surface-dim)"/>
+            <circle cx="11" cy="18" r="2" fill="var(--md-surface-dim)"/>
+        </symbol>
+        <symbol id="ic-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 3 2 8.5 12 14 22 8.5 12 3"/>
+            <polyline points="2 13.5 12 19 22 13.5"/>
+        </symbol>
+        <symbol id="ic-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l7 3v5c0 4.6-2.9 8.5-7 10-4.1-1.5-7-5.4-7-10V6l7-3z"/>
+            <polyline points="9 12 11 14 15 10"/>
+        </symbol>
+        <symbol id="ic-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </symbol>
+        <symbol id="ic-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <line x1="12" y1="16" x2="12" y2="12"/>
+            <line x1="12" y1="8" x2="12.01" y2="8"/>
+        </symbol>
+        <symbol id="ic-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"/>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </symbol>
+        <symbol id="ic-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+        </symbol>
+        <symbol id="ic-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 20 9 4 6 12 2 12"/>
+        </symbol>
+        <symbol id="ic-binary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="6" height="7" rx="1"/>
+            <path d="M16 4v7"/>
+            <path d="M14 6l2-2"/>
+            <path d="M7 13v7"/>
+            <path d="M5 15l2-2"/>
+            <rect x="14" y="13" width="6" height="7" rx="1"/>
+        </symbol>
+        <symbol id="ic-diff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="7" height="16" rx="1.5"/>
+            <rect x="14" y="4" width="7" height="16" rx="1.5"/>
+            <line x1="12" y1="2" x2="12" y2="22" stroke-dasharray="2 2"/>
+        </symbol>
+        <symbol id="ic-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"/>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"/>
+        </symbol>
+        <symbol id="ic-radar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="12" x2="18.3" y2="5.7"/>
+        </symbol>
+    </defs>
+</svg>
+
 <main class="m3-card">
     <header>
-        <h1>🌿 StegoCrypt <span>v3.1</span></h1>
-        <p>Resim İçi Steganografi, Kriptografi ve Adli Bilişim Analiz İstasyonu</p>
+        <div class="brand-row">
+            <span class="brand-mark" aria-hidden="true">
+                <svg class="icon icon-lg"><use href="#ic-brand"/></svg>
+            </span>
+            <h1>StegoCrypt <span class="version-tag">v3.1</span></h1>
+        </div>
+        <p>Görsellere ve metinlere şifreli veri gizleme, çözme ve steganaliz aracı</p>
     </header>
 
-    <!-- Canvas Parmak İzi Uyarısı (Noise / Canvas Farbling) -->
+    <!-- Canvas Parmak İzi Uyarısı -->
     <div id="banner-canvas-warning" class="m3-banner m3-alert-error" style="display: none;" role="alert">
-        <span style="font-size: 1.2rem;">⚠️</span>
-        <span style="font-size: 0.82rem; line-height: 1.4;">
-            <b>Tarayıcı Canvas Koruması Tespit Edildi:</b> Tarayıcınız (Brave Shields veya gizlilik eklentisi) piksel verilerine yapay gürültü ekliyor. Bu durum JPEG/WebP veya non-8-bit görsellerde LSB verilerini bozabilir. Lütfen bu site için korumayı geçici olarak devre dışı bırakın.
+        <svg class="icon" aria-hidden="true"><use href="#ic-alert"/></svg>
+        <span>
+            <b>Canvas gürültüsü tespit edildi:</b> Tarayıcı koruması (ör. Brave Shields) piksel verilerini değiştiriyor. Bu durum bazı görsellerde gizli veriyi bozabilir; bu site için korumayı devre dışı bırakın.
         </span>
     </div>
 
-    <!-- PWA Güncelleme Bildirim Çubuğu -->
-    <div id="banner-pwa-update" class="m3-banner" style="display: none; background: var(--md-primary-container); color: var(--md-on-primary-container); border: 1px solid var(--md-primary); margin-bottom: 16px; justify-content: space-between; align-items: center;">
+    <!-- PWA Güncelleme Bildirimi -->
+    <div id="banner-pwa-update" class="m3-banner m3-banner-update" style="display: none;">
         <div style="display: flex; align-items: center; gap: 8px;">
-            <span style="font-size: 1.2rem;">🚀</span>
-            <span style="font-size: 0.82rem; font-weight: 600;">StegoCrypt'in yeni sürümü hazır!</span>
+            <svg class="icon" aria-hidden="true"><use href="#ic-refresh"/></svg>
+            <span style="font-weight: 600;">Yeni sürüm hazır.</span>
         </div>
-        <button type="button" class="m3-btn" id="btn-pwa-reload" style="width: auto; padding: 6px 14px; font-size: 0.78rem; border-radius: 8px; margin: 0;">Yenile &amp; Güncelle</button>
+        <button type="button" class="m3-btn m3-btn-sm" id="btn-pwa-reload">Güncelle</button>
     </div>
 
     <!-- Ana Sekme Menüsü -->
     <nav class="m3-segmented-button" role="tablist" aria-label="Ana Modüller">
-        <button type="button" class="m3-segment-btn active" id="btn-tab-hide" role="tab" aria-selected="true" aria-controls="tab-hide">🔒 İçerik Gizle</button>
-        <button type="button" class="m3-segment-btn" id="btn-tab-reveal" role="tab" aria-selected="false" aria-controls="tab-reveal">🔓 İçerik Çöz</button>
-        <button type="button" class="m3-segment-btn" id="btn-tab-inspect" role="tab" aria-selected="false" aria-controls="tab-inspect">🔬 Steganaliz</button>
+        <button type="button" class="m3-segment-btn active" id="btn-tab-hide" role="tab" aria-selected="true" aria-controls="tab-hide">
+            <svg class="icon" aria-hidden="true"><use href="#ic-lock"/></svg>
+            <span>Gizle</span>
+        </button>
+        <button type="button" class="m3-segment-btn" id="btn-tab-reveal" role="tab" aria-selected="false" aria-controls="tab-reveal">
+            <svg class="icon" aria-hidden="true"><use href="#ic-unlock"/></svg>
+            <span>Çöz</span>
+        </button>
+        <button type="button" class="m3-segment-btn" id="btn-tab-inspect" role="tab" aria-selected="false" aria-controls="tab-inspect">
+            <svg class="icon" aria-hidden="true"><use href="#ic-scan"/></svg>
+            <span>Analiz</span>
+        </button>
     </nav>
 
     <!-- ========================================================================= -->
     <!-- 1. GİZLEME SEKMESİ -->
     <!-- ========================================================================= -->
     <section id="tab-hide" class="tab-content active" role="tabpanel" aria-labelledby="btn-tab-hide">
+        <!-- 1. Gizleme Türü -->
         <div class="m3-field">
-            <label>1. Gizleme Yöntemi Seçin</label>
-            <div class="radio-group radio-group-row">
-                <label class="radio-option">
+            <span class="field-label">Gizleme Türü</span>
+            <div class="mode-grid">
+                <label class="mode-card">
                     <input type="radio" name="secret-type" value="text" checked id="type-text">
-                    🖼️ Görsele Metin
+                    <svg class="icon" aria-hidden="true"><use href="#ic-image"/></svg>
+                    <span>Görsele Metin</span>
                 </label>
-                <label class="radio-option">
+                <label class="mode-card">
                     <input type="radio" name="secret-type" value="file" id="type-file">
-                    📁 Görsele Dosya
+                    <svg class="icon" aria-hidden="true"><use href="#ic-file"/></svg>
+                    <span>Görsele Dosya</span>
                 </label>
-                <label class="radio-option">
+                <label class="mode-card">
                     <input type="radio" name="secret-type" value="invisible" id="type-invisible">
-                    👻 Görünmez Metin
+                    <svg class="icon" aria-hidden="true"><use href="#ic-text"/></svg>
+                    <span>Görünmez Metin</span>
                 </label>
             </div>
         </div>
 
-        <!-- Taşıyıcı Görsel Alanı -->
+        <!-- 2. Taşıyıcı Görsel -->
         <div class="m3-field" id="container-image-input">
-            <label for="file-hide">Taşıyıcı Görsel (PNG / JPG / WEBP)</label>
+            <label class="field-label" for="file-hide">Taşıyıcı Görsel</label>
             <div class="m3-dropzone" id="dropzone-hide">
-                <p id="label-carrier-hide">📷 Görseli buraya sürükleyin veya seçin</p>
+                <span class="dropzone-icon" aria-hidden="true">
+                    <svg class="icon icon-lg"><use href="#ic-upload"/></svg>
+                </span>
+                <p id="label-carrier-hide">Görsel seçin veya sürükleyip bırakın</p>
+                <span class="dropzone-hint">PNG, JPG veya WebP</span>
                 <input type="file" id="file-hide" accept="image/*" aria-label="Taşıyıcı görsel seçin">
-                <img id="preview-hide" class="preview-img" alt="Önizleme">
+                <img id="preview-hide" class="preview-img" alt="Taşıyıcı görsel önizlemesi">
             </div>
-            <div id="carrier-info-badge" style="display: none; font-size: 0.75rem; color: var(--md-primary); margin-top: 6px;"></div>
+            <div id="carrier-info-badge" class="carrier-meta-pill"></div>
         </div>
 
-        <!-- Yoğunluk (LSB Modu) -->
-        <div class="m3-field" id="container-density-input">
-            <label>Bit Yoğunluğu (Kanal Başına)</label>
-            <div class="radio-group radio-group-row">
-                <label class="radio-option">
-                    <input type="radio" name="lsb-mode" value="1" checked id="density-1lsb">
-                    🛡️ 1-LSB (Görünmez / Yüksek Güvenlik)
-                </label>
-                <label class="radio-option">
-                    <input type="radio" name="lsb-mode" value="2" id="density-2lsb">
-                    ⚡ 2-LSB (Çift Kapasite)
-                </label>
-            </div>
-        </div>
-
-        <!-- Dağıtım Modu -->
-        <div class="m3-field" id="container-scatter-input">
-            <label>Dağıtım Stratejisi</label>
-            <div class="radio-group">
-                <label class="radio-option">
-                    <input type="radio" name="scatter-mode" value="adaptive" checked id="scatter-mode-adaptive">
-                    🌿 İçerik Duyarlı (Doku &amp; Kenar Korumalı - Önerilen)
-                </label>
-                <label class="radio-option">
-                    <input type="radio" name="scatter-mode" value="scattered" id="scatter-mode-prng">
-                    🎲 Homojen Dağınık (Bijective PRNG Permütasyonu)
-                </label>
-                <label class="radio-option">
-                    <input type="radio" name="scatter-mode" value="sequential" id="scatter-mode-seq">
-                    📏 Sıralı (Format v1 / Klasik - PBKDF2 100k + AES-GCM)
-                </label>
-            </div>
-        </div>
-
-        <!-- Stego Risk Endeksi Göstergesi -->
-        <div id="container-risk-indicator" style="display: none; background: var(--md-surface-dim); border: 1px solid var(--md-outline); border-radius: 16px; padding: 14px 16px; margin-bottom: 20px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <span style="font-size: 0.8rem; font-weight: 700; color: var(--md-primary);">🛡️ Stego Risk Endeksi (SRI)</span>
-                <span id="risk-badge" style="font-size: 0.75rem; font-weight: 700; padding: 2px 10px; border-radius: 100px;">DÜŞÜK</span>
-            </div>
-            <div class="m3-progress-bar-bg" style="height: 6px; margin-bottom: 8px;">
-                <div id="risk-progress-bar" style="height: 100%; width: 10%; background: #4caf50; transition: width 0.3s;"></div>
-            </div>
-            <p id="risk-message" style="font-size: 0.75rem; color: var(--md-on-surface-variant); line-height: 1.4; margin: 0;"></p>
-        </div>
-
-        <!-- Bit Değiştirme Yöntemi -->
-        <div class="m3-field" id="container-method-input">
-            <label>Bit Değiştirme Yöntemi</label>
-            <div class="radio-group radio-group-row">
-                <label class="radio-option">
-                    <input type="radio" name="embed-method" value="matching" checked id="method-matching">
-                    🛡️ LSB Matching (±1) [χ² &amp; RS Dirençli]
-                </label>
-                <label class="radio-option">
-                    <input type="radio" name="embed-method" value="replacement" id="method-replacement">
-                    📏 LSB Replacement (Klasik)
-                </label>
-            </div>
-        </div>
-
-        <!-- Anahtar Türetme Fonksiyonu (KDF) -->
-        <div class="m3-field" id="container-kdf-input">
-            <label>Anahtar Türetme Fonksiyonu (KDF)</label>
-            <div class="radio-group radio-group-row">
-                <label class="radio-option" id="opt-kdf-pbkdf2">
-                    <input type="radio" name="kdf-type" value="pbkdf2" checked id="kdf-pbkdf2">
-                    🛡️ PBKDF2 (600.000 İterasyon - Standart)
-                </label>
-                <label class="radio-option" id="opt-kdf-argon2id">
-                    <input type="radio" name="kdf-type" value="argon2id" id="kdf-argon2id">
-                    ⚡ Argon2id (64 MB RAM - GPU Kaba Kuvvet Korumalı)
-                </label>
-            </div>
-        </div>
-
-        <!-- Şifreleme Algoritması (AEAD) -->
-        <div class="m3-field" id="container-cipher-input">
-            <label>AEAD Şifreleme Algoritması</label>
-            <div class="radio-group radio-group-row">
-                <label class="radio-option" id="opt-cipher-aes">
-                    <input type="radio" name="cipher-algo" value="aes-256-gcm" checked id="cipher-aes-gcm">
-                    🔐 AES-256-GCM (Donanım Hızlandırmalı)
-                </label>
-                <label class="radio-option" id="opt-cipher-chacha">
-                    <input type="radio" name="cipher-algo" value="chacha20-poly1305" id="cipher-chacha20">
-                    ⚡ ChaCha20-Poly1305 (RFC 8439)
-                </label>
-            </div>
-        </div>
-
-        <!-- İnkâr Edilebilir Çift Katman -->
-        <div class="m3-field" id="container-deniable-toggle">
-            <label class="radio-option" id="opt-deniable">
-                <input type="checkbox" id="check-deniable">
-                🕵️ İnkâr Edilebilir Çift Katman (Tuzak İçerik)
-            </label>
-        </div>
-
-        <div id="container-deniable-fields" style="display: none; background: var(--md-surface-dim); padding: 14px 16px; border-radius: 16px; margin-bottom: 20px; border: 1px dashed var(--md-outline);">
-            <div style="font-size: 0.8rem; font-weight: 700; color: var(--md-warning); margin-bottom: 10px;">
-                🎭 1. Katman: Tuzak / Kılıf İçerik (Baskı Altında Verilecek)
-            </div>
-            <div class="m3-field">
-                <label for="text-decoy">Tuzak Mesaj</label>
-                <textarea id="text-decoy" placeholder="Zorlama altında gösterilecek masum mesaj..." style="min-height: 60px;"></textarea>
-            </div>
-            <div class="m3-field" style="margin-bottom: 0;">
-                <label for="pass-decoy">Tuzak Parola</label>
-                <div class="password-wrapper">
-                    <input type="password" id="pass-decoy" autocomplete="off" placeholder="Zorlama altında verilecek parola">
-                    <button type="button" class="btn-toggle-pass" data-target="pass-decoy" aria-label="Tuzak parolayı göster/gizle">👁️</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Kılıf Metni (Görünmez Metin Modu) -->
+        <!-- 2b. Görünmez Metin Taşıyıcı -->
         <div class="m3-field" id="container-cover-input" style="display: none;">
-            <label>Metin Steganografi Türü</label>
-            <div class="radio-group radio-group-row" style="margin-bottom: 10px;">
-                <label class="radio-option">
+            <span class="field-label">Kodlama Türü</span>
+            <div class="mode-grid mode-grid-2" style="margin-bottom: 12px;">
+                <label class="mode-card">
                     <input type="radio" name="invisible-carrier-type" value="zerowidth" checked id="inv-type-zerowidth">
-                    👻 Sıfır Genişlikli (ZWSP/ZWNJ)
+                    <span>Sıfır Genişlikli (ZWSP)</span>
                 </label>
-                <label class="radio-option">
+                <label class="mode-card">
                     <input type="radio" name="invisible-carrier-type" value="variation" id="inv-type-variation">
-                    🛡️ Emoji Varyasyon Seçici (VS1–VS16)
+                    <span>Varyasyon Seçici (VS1–VS16)</span>
                 </label>
             </div>
-            <label id="lbl-text-cover" for="text-cover">Kılıf Mesajı (Görünecek Masum Metin)</label>
+            <label class="field-label" id="lbl-text-cover" for="text-cover">Görünür Metin</label>
             <input type="text" id="text-cover" placeholder="Örn: Merhaba, nasılsın?" value="Selam, toplantı notlarını ekte bulabilirsin.">
         </div>
 
-        <!-- Gizli Mesaj / Dosya -->
+        <!-- 3. Gizli Mesaj / Dosya -->
         <div class="m3-field" id="container-text-input">
-            <label for="text-hide">Gizli Mesajınız</label>
-            <textarea id="text-hide" placeholder="Görselin veya metnin içine gömmek istediğiniz gizli mesaj..."></textarea>
+            <label class="field-label" for="text-hide">Gizli Mesaj</label>
+            <textarea id="text-hide" placeholder="Şifrelenip gizlenecek mesajı yazın..."></textarea>
         </div>
 
         <div class="m3-field" id="container-file-input" style="display: none;">
-            <label for="file-secret-input">Gömmek İstediğiniz Dosya</label>
-            <div class="m3-dropzone" id="dropzone-secret-file">
-                <p id="label-secret-file">📁 Bir dosya seçin (PDF, TXT, ZIP...)</p>
+            <label class="field-label" for="file-secret-input">Gizli Dosya</label>
+            <div class="m3-dropzone m3-dropzone-compact" id="dropzone-secret-file">
+                <span class="dropzone-icon" aria-hidden="true">
+                    <svg class="icon icon-lg"><use href="#ic-file"/></svg>
+                </span>
+                <p id="label-secret-file">Dosya seçin veya sürükleyip bırakın</p>
+                <span class="dropzone-hint">PDF, TXT, ZIP ve diğer tüm formatlar</span>
                 <input type="file" id="file-secret-input" aria-label="Gizli dosya seçin">
             </div>
         </div>
 
+        <!-- 4. Parola -->
         <div class="m3-field">
-            <label id="label-pass-hide" for="pass-hide">Şifreleme Parolası</label>
+            <label class="field-label" id="label-pass-hide" for="pass-hide">Parola</label>
             <div class="password-wrapper">
                 <input type="password" id="pass-hide" autocomplete="off" placeholder="İçeriği koruyan ana parola">
-                <button type="button" class="btn-toggle-pass" data-target="pass-hide" aria-label="Parolayı göster/gizle">👁️</button>
+                <button type="button" class="btn-toggle-pass" data-target="pass-hide" aria-label="Parolayı göster veya gizle">
+                    <svg class="icon icon-eye" aria-hidden="true"><use href="#ic-eye"/></svg>
+                    <svg class="icon icon-eye-off" aria-hidden="true"><use href="#ic-eye-off"/></svg>
+                </button>
             </div>
             <div id="pass-strength-row" class="pass-strength-row">
                 <div class="pass-strength-bar"><div id="pass-strength-fill" class="pass-strength-fill"></div></div>
@@ -270,29 +325,224 @@
             </div>
         </div>
 
-        <button type="button" class="m3-btn" id="btn-encrypt">🔐 Şifrele ve Gizle</button>
-        <button type="button" class="m3-btn m3-btn-tonal" id="btn-share" style="display: none; margin-top: 10px;">💾 Şifreli PNG'yi İndir</button>
+        <!-- Stego Risk Göstergesi -->
+        <div id="container-risk-indicator" class="risk-card">
+            <div class="risk-header">
+                <span class="risk-title">
+                    <svg class="icon" aria-hidden="true"><use href="#ic-shield"/></svg>
+                    <span>Kapasite ve Tespit Riski</span>
+                </span>
+                <span id="risk-badge" class="risk-badge">DÜŞÜK</span>
+            </div>
+            <div class="m3-progress-bar-bg">
+                <div id="risk-progress-bar" style="height: 100%; width: 10%; background: #4caf50; transition: width 0.3s;"></div>
+            </div>
+            <p id="risk-message" class="risk-message"></p>
+        </div>
 
-        <div class="m3-field" id="container-invisible-output" style="display: none; margin-top: 20px;">
-            <label for="text-invisible-output">Görünmez Metin Çıktısı</label>
-            <textarea id="text-invisible-output" readonly></textarea>
-            <div id="invisible-byte-info" style="font-size: 0.75rem; color: var(--md-on-surface-variant); margin-top: 6px;"></div>
-            <div style="display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
-                <button type="button" class="m3-btn m3-btn-tonal" id="btn-copy-invisible" style="flex: 1;">📋 Panoya Kopyala</button>
-                <button type="button" class="m3-btn m3-btn-tonal" id="btn-show-qr" style="flex: 1;">📱 QR Kod Üret &amp; Göster</button>
+        <!-- 5. Kompakt Gömme & Şifreleme Ayarları -->
+        <div id="container-image-settings" class="settings-panel">
+            <div class="settings-panel-header">
+                <svg class="icon" aria-hidden="true"><use href="#ic-sliders"/></svg>
+                <span>Gömme ve Şifreleme Ayarları</span>
             </div>
 
-            <!-- QR Kod Önizleme Alanı -->
-            <div id="container-qr-preview" style="display: none; text-align: center; margin-top: 16px; background: var(--md-surface-dim); padding: 16px; border-radius: 16px; border: 1px solid var(--md-outline);">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                    <h4 style="font-size: 0.9rem; color: var(--md-primary); margin: 0;">📱 Paylaşılabilir QR Kod</h4>
-                    <button type="button" id="btn-close-qr" style="background: none; border: none; color: var(--md-on-surface-variant); cursor: pointer; font-size: 1.1rem; padding: 4px 8px;" aria-label="QR önizlemeyi kapat">✕</button>
+            <div class="settings-grid">
+                <!-- Bit Yoğunluğu -->
+                <div class="setting-group" id="container-density-input">
+                    <span class="setting-label">Bit Yoğunluğu</span>
+                    <div class="choice-row">
+                        <label class="choice-pill">
+                            <input type="radio" name="lsb-mode" value="1" checked id="density-1lsb">
+                            <span class="choice-text">
+                                <span class="choice-title">1-LSB</span>
+                                <span class="choice-sub">Düşük iz</span>
+                            </span>
+                        </label>
+                        <label class="choice-pill">
+                            <input type="radio" name="lsb-mode" value="2" id="density-2lsb">
+                            <span class="choice-text">
+                                <span class="choice-title">2-LSB</span>
+                                <span class="choice-sub">2× kapasite</span>
+                            </span>
+                        </label>
+                    </div>
                 </div>
-                <div style="background: white; padding: 12px; display: inline-block; border-radius: 12px; margin-bottom: 12px;">
-                    <canvas id="canvas-qr" role="img" aria-label="Oluşturulan QR Kod" style="max-width: 100%; height: auto; display: block; margin: 0 auto;"></canvas>
+
+                <!-- Bit Değiştirme Yöntemi -->
+                <div class="setting-group" id="container-method-input">
+                    <span class="setting-label">Bit Yöntemi</span>
+                    <div class="choice-row">
+                        <label class="choice-pill">
+                            <input type="radio" name="embed-method" value="matching" checked id="method-matching">
+                            <span class="choice-text">
+                                <span class="choice-title">Matching (±1)</span>
+                                <span class="choice-sub">Önerilen</span>
+                            </span>
+                        </label>
+                        <label class="choice-pill">
+                            <input type="radio" name="embed-method" value="replacement" id="method-replacement">
+                            <span class="choice-text">
+                                <span class="choice-title">Replacement</span>
+                                <span class="choice-sub">Klasik</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- KDF -->
+                <div class="setting-group" id="container-kdf-input">
+                    <span class="setting-label">Anahtar Türetme (KDF)</span>
+                    <div class="choice-row">
+                        <label class="choice-pill" id="opt-kdf-pbkdf2">
+                            <input type="radio" name="kdf-type" value="pbkdf2" checked id="kdf-pbkdf2">
+                            <span class="choice-text">
+                                <span class="choice-title">PBKDF2</span>
+                                <span class="choice-sub">600k tur</span>
+                            </span>
+                        </label>
+                        <label class="choice-pill" id="opt-kdf-argon2id">
+                            <input type="radio" name="kdf-type" value="argon2id" id="kdf-argon2id">
+                            <span class="choice-text">
+                                <span class="choice-title">Argon2id</span>
+                                <span class="choice-sub">64 MB RAM</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- AEAD Şifreleme -->
+                <div class="setting-group" id="container-cipher-input">
+                    <span class="setting-label">Şifreleme (AEAD)</span>
+                    <div class="choice-row">
+                        <label class="choice-pill" id="opt-cipher-aes">
+                            <input type="radio" name="cipher-algo" value="aes-256-gcm" checked id="cipher-aes-gcm">
+                            <span class="choice-text">
+                                <span class="choice-title">AES-256-GCM</span>
+                                <span class="choice-sub">Standart</span>
+                            </span>
+                        </label>
+                        <label class="choice-pill" id="opt-cipher-chacha">
+                            <input type="radio" name="cipher-algo" value="chacha20-poly1305" id="cipher-chacha20">
+                            <span class="choice-text">
+                                <span class="choice-title">ChaCha20</span>
+                                <span class="choice-sub">Poly1305</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Dağıtım Stratejisi -->
+                <div class="setting-group setting-group-full" id="container-scatter-input">
+                    <span class="setting-label">Dağıtım Stratejisi</span>
+                    <div class="choice-row choice-row-3">
+                        <label class="choice-pill">
+                            <input type="radio" name="scatter-mode" value="adaptive" checked id="scatter-mode-adaptive">
+                            <span class="choice-text">
+                                <span class="choice-title">İçerik Duyarlı</span>
+                                <span class="choice-sub">Doku odaklı</span>
+                            </span>
+                        </label>
+                        <label class="choice-pill">
+                            <input type="radio" name="scatter-mode" value="scattered" id="scatter-mode-prng">
+                            <span class="choice-text">
+                                <span class="choice-title">Dağınık</span>
+                                <span class="choice-sub">PRNG</span>
+                            </span>
+                        </label>
+                        <label class="choice-pill">
+                            <input type="radio" name="scatter-mode" value="sequential" id="scatter-mode-seq">
+                            <span class="choice-text">
+                                <span class="choice-title">Sıralı (v1)</span>
+                                <span class="choice-sub">Eski uyum</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- İnkâr Edilebilir Çift Katman -->
+                <div class="setting-group setting-group-full" id="container-deniable-toggle">
+                    <label class="toggle-row" id="opt-deniable">
+                        <span class="toggle-meta">
+                            <svg class="icon" aria-hidden="true"><use href="#ic-layers"/></svg>
+                            <span>
+                                <span class="toggle-title">İnkâr Edilebilir Çift Katman</span>
+                                <span class="toggle-desc">Ayrı parolayla açılan ikinci bir kılıf mesaj ekler</span>
+                            </span>
+                        </span>
+                        <input type="checkbox" class="toggle-switch" id="check-deniable">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Kılıf Katman Alanları -->
+            <div id="container-deniable-fields" class="deniable-box">
+                <div class="deniable-box-title">
+                    <svg class="icon" aria-hidden="true"><use href="#ic-layers"/></svg>
+                    <span>1. Katman: Kılıf İçerik</span>
+                </div>
+                <div class="m3-field" style="margin-bottom: 12px;">
+                    <label class="field-label" for="text-decoy">Kılıf Mesaj</label>
+                    <textarea id="text-decoy" placeholder="İkincil parolayla gösterilecek sıradan mesaj..." style="min-height: 64px;"></textarea>
+                </div>
+                <div class="m3-field" style="margin-bottom: 0;">
+                    <label class="field-label" for="pass-decoy">Kılıf Parola</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="pass-decoy" autocomplete="off" placeholder="İkincil parola">
+                        <button type="button" class="btn-toggle-pass" data-target="pass-decoy" aria-label="Kılıf parolayı göster veya gizle">
+                            <svg class="icon icon-eye" aria-hidden="true"><use href="#ic-eye"/></svg>
+                            <svg class="icon icon-eye-off" aria-hidden="true"><use href="#ic-eye-off"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Eylemler -->
+        <button type="button" class="m3-btn" id="btn-encrypt">
+            <svg class="icon" aria-hidden="true"><use href="#ic-lock"/></svg>
+            <span>Şifrele ve Gizle</span>
+        </button>
+        <button type="button" class="m3-btn m3-btn-tonal" id="btn-share" style="display: none; margin-top: 10px;">
+            <svg class="icon" aria-hidden="true"><use href="#ic-download"/></svg>
+            <span>Şifreli PNG'yi İndir</span>
+        </button>
+
+        <!-- Görünmez Metin Çıktısı -->
+        <div class="m3-field" id="container-invisible-output" style="display: none; margin-top: 18px;">
+            <label class="field-label" for="text-invisible-output">Oluşturulan Metin</label>
+            <textarea id="text-invisible-output" readonly></textarea>
+            <div id="invisible-byte-info" style="font-size: 0.76rem; color: var(--md-on-surface-variant); margin-top: 6px;"></div>
+            <div class="btn-row">
+                <button type="button" class="m3-btn m3-btn-tonal" id="btn-copy-invisible">
+                    <svg class="icon" aria-hidden="true"><use href="#ic-copy"/></svg>
+                    <span>Panoya Kopyala</span>
+                </button>
+                <button type="button" class="m3-btn m3-btn-tonal" id="btn-show-qr">
+                    <svg class="icon" aria-hidden="true"><use href="#ic-qr"/></svg>
+                    <span>QR Kod Göster</span>
+                </button>
+            </div>
+
+            <!-- QR Kod Önizleme -->
+            <div id="container-qr-preview" class="qr-preview-card">
+                <div class="qr-preview-header">
+                    <h4>
+                        <svg class="icon" aria-hidden="true"><use href="#ic-qr"/></svg>
+                        <span>Paylaşılabilir QR Kod</span>
+                    </h4>
+                    <button type="button" id="btn-close-qr" class="btn-icon-close" aria-label="QR önizlemeyi kapat">
+                        <svg class="icon" aria-hidden="true"><use href="#ic-close"/></svg>
+                    </button>
+                </div>
+                <div class="qr-canvas-frame">
+                    <canvas id="canvas-qr" role="img" aria-label="Oluşturulan QR Kod"></canvas>
                 </div>
                 <div>
-                    <button type="button" class="m3-btn" id="btn-download-qr" style="padding: 10px 20px; font-size: 0.85rem; width: auto; display: inline-flex;">💾 QR Kodu İndir (PNG)</button>
+                    <button type="button" class="m3-btn m3-btn-sm" id="btn-download-qr">
+                        <svg class="icon" aria-hidden="true"><use href="#ic-download"/></svg>
+                        <span>QR Kodu İndir (PNG)</span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -303,92 +553,143 @@
     <!-- ========================================================================= -->
     <section id="tab-reveal" class="tab-content" role="tabpanel" aria-labelledby="btn-tab-reveal">
         <div class="m3-banner">
-            <span style="font-size: 1.2rem;">💡</span>
-            <span>StegoCrypt v3 akıllı şeffaf çözücü; Format v3 (İçerik Duyarlı/Dağınık, AES-GCM/ChaCha20, PBKDF2/Argon2id), v2 (Sıfır-İmza) ve v1 sıralı paketleri otomatik tanır.</span>
+            <svg class="icon" aria-hidden="true"><use href="#ic-info"/></svg>
+            <span>Format v1, v2 ve v3 paketleri otomatik olarak algılanır; ekstra ayar seçmeniz gerekmez.</span>
         </div>
 
         <div class="m3-field">
-            <label>1. Çözme Kaynağı</label>
-            <div class="radio-group radio-group-row">
-                <label class="radio-option">
+            <span class="field-label">Çözme Kaynağı</span>
+            <div class="mode-grid mode-grid-2">
+                <label class="mode-card">
                     <input type="radio" name="reveal-type" value="image" checked id="reveal-type-image">
-                    🖼️ PNG Görseli Çöz
+                    <svg class="icon" aria-hidden="true"><use href="#ic-image"/></svg>
+                    <span>PNG Görsel</span>
                 </label>
-                <label class="radio-option">
+                <label class="mode-card">
                     <input type="radio" name="reveal-type" value="text" id="reveal-type-text">
-                    👻 Görünmez Metni Çöz
+                    <svg class="icon" aria-hidden="true"><use href="#ic-text"/></svg>
+                    <span>Görünmez Metin</span>
                 </label>
             </div>
         </div>
 
         <div class="m3-field" id="container-reveal-image">
-            <label for="file-reveal">Şifreli PNG Görseli</label>
+            <label class="field-label" for="file-reveal">Şifreli PNG Görseli</label>
             <div class="m3-dropzone" id="dropzone-reveal">
-                <p>🔍 İçinde gizli veri olan PNG görselini seçin</p>
+                <span class="dropzone-icon" aria-hidden="true">
+                    <svg class="icon icon-lg"><use href="#ic-upload"/></svg>
+                </span>
+                <p id="label-reveal-file">Şifreli PNG görselini seçin veya sürükleyin</p>
+                <span class="dropzone-hint">Kayıpsız PNG dosyası</span>
                 <input type="file" id="file-reveal" accept="image/png,image/*" aria-label="Şifreli görsel seçin">
-                <img id="preview-reveal" class="preview-img" alt="Önizleme">
+                <img id="preview-reveal" class="preview-img" alt="Seçilen görsel önizlemesi">
             </div>
         </div>
 
         <div class="m3-field" id="container-reveal-text" style="display: none;">
-            <label for="text-reveal-input">Görünmez veya Şifreli Metni Yapıştırın</label>
-            <textarea id="text-reveal-input" placeholder="WhatsApp veya mesajdan kopyalanan metni buraya yapıştırın..."></textarea>
+            <label class="field-label" for="text-reveal-input">Şifreli Metin</label>
+            <textarea id="text-reveal-input" placeholder="Kopyaladığınız görünmez metni buraya yapıştırın..."></textarea>
 
-            <div style="margin-top: 12px; padding: 12px 14px; background: var(--md-surface-dim); border-radius: 12px; border: 1px dashed var(--md-outline);">
-                <span style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--md-primary); margin-bottom: 8px;">📷 VEYA QR KOD GÖRSELİNDEN TARA</span>
-                <div class="m3-dropzone" id="dropzone-qr-scan" style="padding: 12px;">
-                    <p id="label-qr-scan">📷 QR görselini buraya bırakın veya seçin</p>
+            <div class="qr-scan-box">
+                <span class="field-label-inline">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="#ic-qr"/></svg>
+                    <span>Veya QR kod görselinden tara</span>
+                </span>
+                <div class="m3-dropzone m3-dropzone-compact" id="dropzone-qr-scan">
+                    <p id="label-qr-scan">QR görselini seçin veya sürükleyin</p>
                     <input type="file" id="file-qr-scan" accept="image/*" aria-label="QR kod görseli seçin">
                 </div>
             </div>
         </div>
 
         <div class="m3-field">
-            <label for="pass-reveal">2. Parola</label>
+            <label class="field-label" for="pass-reveal">Parola</label>
             <div class="password-wrapper">
-                <input type="password" id="pass-reveal" autocomplete="off" placeholder="Görseli çözen parola">
-                <button type="button" class="btn-toggle-pass" data-target="pass-reveal" aria-label="Çözme parolasını göster/gizle">👁️</button>
+                <input type="password" id="pass-reveal" autocomplete="off" placeholder="İçeriği çözen parola">
+                <button type="button" class="btn-toggle-pass" data-target="pass-reveal" aria-label="Çözme parolasını göster veya gizle">
+                    <svg class="icon icon-eye" aria-hidden="true"><use href="#ic-eye"/></svg>
+                    <svg class="icon icon-eye-off" aria-hidden="true"><use href="#ic-eye-off"/></svg>
+                </button>
             </div>
         </div>
 
-        <button type="button" class="m3-btn" id="btn-decrypt">🔓 İçeriği Çöz</button>
+        <button type="button" class="m3-btn" id="btn-decrypt">
+            <svg class="icon" aria-hidden="true"><use href="#ic-unlock"/></svg>
+            <span>İçeriği Çöz</span>
+        </button>
 
-        <div class="m3-field" style="margin-top: 20px;">
-            <textarea id="text-reveal" readonly placeholder="Çözülen metin burada belirecek..." style="display: none;"></textarea>
-            <button type="button" class="m3-btn" id="btn-download-file" style="display: none; margin-top: 10px;">💾 Çözülen Dosyayı İndir</button>
-            <button type="button" class="m3-btn m3-btn-tonal" id="btn-copy" style="display: none; margin-top: 10px;">📋 Panoya Kopyala (30s Otomatik Temizlenir)</button>
-            <button type="button" class="m3-btn m3-btn-tonal" id="btn-clear-output" style="display: none; margin-top: 10px;">🗑️ Çıktıyı Temizle</button>
+        <div class="m3-field" style="margin-top: 18px;">
+            <textarea id="text-reveal" readonly placeholder="Çözülen metin burada görünür..." style="display: none;"></textarea>
+            <div class="btn-row">
+                <button type="button" class="m3-btn" id="btn-download-file" style="display: none;">
+                    <svg class="icon" aria-hidden="true"><use href="#ic-download"/></svg>
+                    <span id="label-download-file">Çözülen Dosyayı İndir</span>
+                </button>
+                <button type="button" class="m3-btn m3-btn-tonal" id="btn-copy" style="display: none;">
+                    <svg class="icon" aria-hidden="true"><use href="#ic-copy"/></svg>
+                    <span>Panoya Kopyala (30 sn)</span>
+                </button>
+                <button type="button" class="m3-btn m3-btn-tonal" id="btn-clear-output" style="display: none;">
+                    <svg class="icon" aria-hidden="true"><use href="#ic-trash"/></svg>
+                    <span>Temizle</span>
+                </button>
+            </div>
         </div>
     </section>
 
     <!-- ========================================================================= -->
-    <!-- 3. STEGANALİZ & ADLİ BİLİŞİM WORKBENCH -->
+    <!-- 3. ANALİZ SEKMESİ -->
     <!-- ========================================================================= -->
     <section id="tab-inspect" class="tab-content" role="tabpanel" aria-labelledby="btn-tab-inspect">
-        <div class="m3-sub-segmented" role="tablist" aria-label="Adli Bilişim Araçları">
-            <button type="button" class="m3-sub-tab-btn active" id="btn-subtab-lsb" role="tab" aria-selected="true">🔬 LSB Steganaliz</button>
-            <button type="button" class="m3-sub-tab-btn" id="btn-subtab-binary" role="tab" aria-selected="false">📦 İkili Triyaj</button>
-            <button type="button" class="m3-sub-tab-btn" id="btn-subtab-diff" role="tab" aria-selected="false">⚖️ Görsel Diff</button>
-            <button type="button" class="m3-sub-tab-btn" id="btn-subtab-zerowidth" role="tab" aria-selected="false">👻 Görünmez Metin</button>
-            <button type="button" class="m3-sub-tab-btn" id="btn-subtab-zsteg" role="tab" aria-selected="false" style="grid-column: span 2;">🕵️ zsteg Derin Tarama (56 Kombinasyon)</button>
+        <div class="m3-sub-segmented" role="tablist" aria-label="Analiz Araçları">
+            <button type="button" class="m3-sub-tab-btn active" id="btn-subtab-lsb" role="tab" aria-selected="true">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#ic-activity"/></svg>
+                <span>LSB Analizi</span>
+            </button>
+            <button type="button" class="m3-sub-tab-btn" id="btn-subtab-binary" role="tab" aria-selected="false">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#ic-binary"/></svg>
+                <span>İkili Yapı</span>
+            </button>
+            <button type="button" class="m3-sub-tab-btn" id="btn-subtab-diff" role="tab" aria-selected="false">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#ic-diff"/></svg>
+                <span>Görsel Fark</span>
+            </button>
+            <button type="button" class="m3-sub-tab-btn" id="btn-subtab-zerowidth" role="tab" aria-selected="false">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#ic-search"/></svg>
+                <span>Gizli Metin</span>
+            </button>
+            <button type="button" class="m3-sub-tab-btn" id="btn-subtab-zsteg" role="tab" aria-selected="false">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#ic-radar"/></svg>
+                <span>zsteg Tarama</span>
+            </button>
         </div>
 
-        <!-- 3.A LSB & STEGANALİZ -->
+        <!-- 3.A LSB ANALİZİ -->
         <div id="subtab-content-lsb" class="subtab-content active">
             <div class="m3-field">
-                <label for="file-inspect">Analiz Edilecek Görsel</label>
+                <label class="field-label" for="file-inspect">Analiz Edilecek Görsel</label>
                 <div class="m3-dropzone" id="dropzone-inspect">
-                    <p>🔍 Görseli buraya bırakın veya seçin (PNG / JPG)</p>
+                    <span class="dropzone-icon" aria-hidden="true">
+                        <svg class="icon icon-lg"><use href="#ic-upload"/></svg>
+                    </span>
+                    <p id="label-inspect-file">Görsel seçin veya sürükleyip bırakın</p>
+                    <span class="dropzone-hint">PNG veya JPG</span>
                     <input type="file" id="file-inspect" accept="image/*" aria-label="Steganaliz edilecek görsel">
                 </div>
             </div>
 
             <div id="inspect-controls" style="display: none;">
                 <div class="m3-field">
-                    <label id="inspect-canvas-label">Röntgen Filtresi &amp; Görünüm: Bit Düzlemi 0 (LSB)</label>
-                    <div class="radio-group radio-group-row">
-                        <label class="radio-option"><input type="radio" name="inspect-view-mode" value="bitplane" checked id="view-mode-bitplane"> Bit Düzlemi</label>
-                        <label class="radio-option"><input type="radio" name="inspect-view-mode" value="heatmap" id="view-mode-heatmap"> χ² Isı Haritası (32x32)</label>
+                    <label class="field-label" id="inspect-canvas-label">Röntgen Filtresi &amp; Görünüm: Bit Düzlemi 0 (LSB)</label>
+                    <div class="mode-grid mode-grid-2">
+                        <label class="mode-card">
+                            <input type="radio" name="inspect-view-mode" value="bitplane" checked id="view-mode-bitplane">
+                            <span>Bit Düzlemi</span>
+                        </label>
+                        <label class="mode-card">
+                            <input type="radio" name="inspect-view-mode" value="heatmap" id="view-mode-heatmap">
+                            <span>χ² Isı Haritası (32×32)</span>
+                        </label>
                     </div>
                     <div id="bitplane-controls" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;">
                         <select id="inspect-bitplane-channel" class="m3-select" aria-label="Bit düzlemi renk kanalı">
@@ -412,99 +713,116 @@
                 </div>
 
                 <div class="m3-field">
-                    <div style="text-align: center; background: #000; border-radius: 16px; padding: 12px; border: 1px solid var(--md-outline);">
-                        <canvas id="canvas-inspect" style="max-width: 100%; max-height: 240px; object-fit: contain; border-radius: 8px; image-rendering: pixelated;"></canvas>
+                    <div class="canvas-stage">
+                        <canvas id="canvas-inspect" style="image-rendering: pixelated;"></canvas>
                     </div>
                 </div>
 
-                <!-- Analiz Rapor Kartı -->
-                <div id="inspect-report" style="background: var(--md-surface-dim); border-radius: 16px; padding: 16px; border: 1px solid var(--md-outline); margin-top: 12px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                        <span style="font-size: 0.85rem; font-weight: 700; color: var(--md-primary);">1. χ² (Chi-Square) Testi</span>
-                        <span id="inspect-prob-badge" style="font-size: 0.8rem; font-weight: 700; padding: 3px 10px; border-radius: 100px; background: var(--md-primary-container); color: var(--md-on-primary-container);">%0.0</span>
+                <div id="inspect-report" class="report-card">
+                    <div class="report-row-header">
+                        <span class="report-heading">1. χ² (Ki-Kare) Testi</span>
+                        <span id="inspect-prob-badge" class="pill-badge">%0.0</span>
                     </div>
-                    <h4 id="inspect-verdict" style="font-size: 0.95rem; margin-bottom: 6px;">Analiz Bekleniyor...</h4>
-                    <p id="inspect-details" style="font-size: 0.8rem; color: var(--md-on-surface-variant);"></p>
+                    <h4 id="inspect-verdict" class="report-verdict">Analiz bekleniyor...</h4>
+                    <p id="inspect-details" class="report-details"></p>
 
-                    <hr style="border: none; border-top: 1px solid var(--md-outline-variant); margin: 12px 0;">
+                    <hr class="report-divider">
 
                     <div id="inspect-rs-report">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                            <span style="font-size: 0.85rem; font-weight: 700; color: var(--md-primary);">2. Fridrich RS Steganaliz Testi</span>
-                            <span id="inspect-rs-badge" style="font-size: 0.8rem; font-weight: 700; padding: 3px 10px; border-radius: 100px; background: var(--md-primary-container); color: var(--md-on-primary-container);">%0.0</span>
+                        <div class="report-row-header">
+                            <span class="report-heading">2. Fridrich RS Analizi</span>
+                            <span id="inspect-rs-badge" class="pill-badge">%0.0</span>
                         </div>
-                        <h4 id="inspect-rs-verdict" style="font-size: 0.95rem; margin-bottom: 6px;">RS Hesaplanıyor...</h4>
-                        <p id="inspect-rs-details" style="font-size: 0.8rem; color: var(--md-on-surface-variant);"></p>
+                        <h4 id="inspect-rs-verdict" class="report-verdict">Hesaplanıyor...</h4>
+                        <p id="inspect-rs-details" class="report-details"></p>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- 3.B İKİLİ TRİYAJ -->
+        <!-- 3.B İKİLİ YAPI -->
         <div id="subtab-content-binary" class="subtab-content">
             <div class="m3-field">
-                <label for="file-binary">İkili İnceleme Dosyası</label>
+                <label class="field-label" for="file-binary">İncelenecek Dosya</label>
                 <div class="m3-dropzone" id="dropzone-binary">
-                    <p id="label-binary-file">📦 PNG veya JPEG dosyasını buraya bırakın</p>
+                    <span class="dropzone-icon" aria-hidden="true">
+                        <svg class="icon icon-lg"><use href="#ic-binary"/></svg>
+                    </span>
+                    <p id="label-binary-file">PNG veya JPEG dosyasını seçin</p>
+                    <span class="dropzone-hint">Chunk, CRC ve dosya sonu ek veri taraması</span>
                     <input type="file" id="file-binary" accept="image/png,image/jpeg,image/*" aria-label="İkili analiz dosyası">
                 </div>
             </div>
 
             <div id="container-binary-results" style="display: none;">
-                <div id="binary-report" style="background: var(--md-surface-dim); border-radius: 16px; padding: 16px; border: 1px solid var(--md-outline); margin-bottom: 16px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                        <span id="binary-format-badge" style="font-size: 0.8rem; font-weight: 700; color: var(--md-primary);">PNG</span>
-                        <span id="binary-size-lbl" style="font-size: 0.8rem; color: var(--md-on-surface-variant);">0 bayt</span>
+                <div id="binary-report" class="report-card" style="margin-top: 0; margin-bottom: 14px;">
+                    <div class="report-row-header">
+                        <span id="binary-format-badge" class="pill-badge">PNG</span>
+                        <span id="binary-size-lbl" style="font-size: 0.78rem; color: var(--md-on-surface-variant);">0 KB</span>
                     </div>
-                    <h4 id="binary-verdict" style="font-size: 0.95rem; margin-bottom: 6px;">Analiz Tamamlandı</h4>
-                    <p id="binary-details" style="font-size: 0.8rem; color: var(--md-on-surface-variant); margin-bottom: 8px;"></p>
-                    <p id="binary-ihdr-summary" style="display: none; font-size: 0.78rem; color: var(--md-primary); margin-bottom: 4px;"></p>
-                    <div id="binary-text-entries" style="display: none; font-size: 0.75rem; color: var(--md-on-surface-variant); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--md-outline-variant);"></div>
+                    <h4 id="binary-verdict" class="report-verdict">Analiz tamamlandı</h4>
+                    <p id="binary-details" class="report-details" style="margin-bottom: 6px;"></p>
+                    <p id="binary-ihdr-summary" style="display: none; font-size: 0.78rem; color: var(--md-primary);"></p>
+                    <div id="binary-text-entries" style="display: none; font-size: 0.76rem; color: var(--md-on-surface-variant); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--md-outline-variant);"></div>
                 </div>
 
-                <!-- Overlay Injection Alert Card -->
-                <div id="binary-overlay-card" class="m3-alert-error" style="display: none; border-radius: 16px; padding: 14px 16px; margin-bottom: 16px;">
-                    <div style="font-size: 0.85rem; font-weight: 700; margin-bottom: 6px;">
-                        🚨 IEND / EOI Sonrası Ek Veri Tespit Edildi! (Overlay Injection)
+                <div id="binary-overlay-card" class="m3-alert-error overlay-card">
+                    <div class="overlay-title">
+                        <svg class="icon" aria-hidden="true"><use href="#ic-alert"/></svg>
+                        <span>IEND / EOI Sonrası Ek Veri Tespit Edildi</span>
                     </div>
-                    <p id="binary-overlay-details" style="font-size: 0.78rem; line-height: 1.4; margin-bottom: 8px;"></p>
-                    <div id="binary-overlay-hex" style="font-family: monospace; font-size: 0.75rem; background: #000; color: #fff; padding: 6px 10px; border-radius: 8px; margin-bottom: 10px; word-break: break-all;"></div>
-                    <button type="button" class="m3-btn" id="btn-download-overlay" style="padding: 6px 14px; font-size: 0.75rem; width: auto;">💾 Ek Veriyi İndir (.bin)</button>
+                    <p id="binary-overlay-details" style="font-size: 0.78rem; line-height: 1.45;"></p>
+                    <div id="binary-overlay-hex" class="hex-preview"></div>
+                    <button type="button" class="m3-btn m3-btn-sm" id="btn-download-overlay">
+                        <svg class="icon icon-sm" aria-hidden="true"><use href="#ic-download"/></svg>
+                        <span>Ek Veriyi İndir (.bin)</span>
+                    </button>
                 </div>
 
-                <div id="binary-chunks-container" style="background: var(--md-surface-dim); border-radius: 16px; padding: 16px; border: 1px solid var(--md-outline);">
-                    <label style="font-size: 0.75rem; font-weight: 700; color: var(--md-primary); margin-bottom: 8px; display: block;">Chunk Yapısı</label>
-                    <table class="forensic-table" id="binary-chunks-table">
-                        <thead>
-                            <tr><th>Tip</th><th>Boyut</th><th>Ofset</th><th>CRC</th></tr>
-                        </thead>
-                        <tbody id="tbody-binary-chunks"></tbody>
-                    </table>
+                <div id="binary-chunks-container" class="report-card" style="margin-top: 0;">
+                    <span class="report-heading" style="display: block; margin-bottom: 6px;">Chunk Yapısı</span>
+                    <div class="table-scroll">
+                        <table class="forensic-table" id="binary-chunks-table">
+                            <thead>
+                                <tr><th>Tip</th><th>Boyut</th><th>Ofset</th><th>CRC</th></tr>
+                            </thead>
+                            <tbody id="tbody-binary-chunks"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- 3.C GÖRSEL DİFF (PSNR / SSIM) -->
+        <!-- 3.C GÖRSEL FARK -->
         <div id="subtab-content-diff" class="subtab-content">
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;">
+            <div class="diff-upload-grid">
                 <div class="m3-field" style="margin-bottom: 0;">
-                    <label for="file-diff-cover">1. Orijinal Referans Görsel</label>
-                    <div class="m3-dropzone" id="dropzone-diff-orig" style="padding: 12px 8px;">
-                        <p id="label-diff-cover" style="font-size: 0.75rem;">1. Orijinal (Cover)</p>
+                    <label class="field-label" for="file-diff-cover">1. Orijinal Görsel</label>
+                    <div class="m3-dropzone m3-dropzone-compact" id="dropzone-diff-orig">
+                        <span class="dropzone-icon" aria-hidden="true">
+                            <svg class="icon"><use href="#ic-image"/></svg>
+                        </span>
+                        <p id="label-diff-cover" style="font-size: 0.78rem;">Orijinal (Cover)</p>
                         <input type="file" id="file-diff-cover" accept="image/*" aria-label="Orijinal referans görsel">
                     </div>
                 </div>
 
                 <div class="m3-field" style="margin-bottom: 0;">
-                    <label for="file-diff-stego">2. Şüpheli / Stego Görsel</label>
-                    <div class="m3-dropzone" id="dropzone-diff-stego" style="padding: 12px 8px;">
-                        <p id="label-diff-stego" style="font-size: 0.75rem;">2. Şüpheli (Stego)</p>
+                    <label class="field-label" for="file-diff-stego">2. Şüpheli Görsel</label>
+                    <div class="m3-dropzone m3-dropzone-compact" id="dropzone-diff-stego">
+                        <span class="dropzone-icon" aria-hidden="true">
+                            <svg class="icon"><use href="#ic-image"/></svg>
+                        </span>
+                        <p id="label-diff-stego" style="font-size: 0.78rem;">Şüpheli (Stego)</p>
                         <input type="file" id="file-diff-stego" accept="image/*" aria-label="Şüpheli stego görsel">
                     </div>
                 </div>
             </div>
 
-            <button type="button" class="m3-btn" id="btn-run-diff">⚖️ Görselleri Karşılaştır &amp; Diff Üret</button>
+            <button type="button" class="m3-btn" id="btn-run-diff">
+                <svg class="icon" aria-hidden="true"><use href="#ic-diff"/></svg>
+                <span>Görselleri Karşılaştır</span>
+            </button>
 
             <div id="container-diff-results" style="display: none; margin-top: 16px;">
                 <div class="forensic-grid">
@@ -513,65 +831,71 @@
                     <div class="forensic-stat-card"><div class="val" id="diff-changed-val">0</div><div class="lbl">Değişen Piksel</div></div>
                 </div>
 
-                <!-- Görünüm Seçenekleri -->
-                <div class="m3-field" style="margin-top: 14px;">
-                    <label>Fark Görünüm Modu</label>
-                    <div class="radio-group radio-group-row">
-                        <label class="radio-option">
+                <div class="m3-field">
+                    <span class="field-label">Görünüm Modu</span>
+                    <div class="mode-grid mode-grid-2">
+                        <label class="mode-card">
                             <input type="radio" name="diff-view-mode" value="amplified" checked id="diff-mode-amplified">
-                            🔍 Büyütülmüş Fark
+                            <span>Büyütülmüş Fark</span>
                         </label>
-                        <label class="radio-option">
+                        <label class="mode-card">
                             <input type="radio" name="diff-view-mode" value="lsb" id="diff-mode-lsb">
-                            ✨ LSB Değişimleri
+                            <span>LSB Değişimleri</span>
                         </label>
                     </div>
                 </div>
 
-                <!-- Büyütme Çarpanı Slider -->
-                <div id="container-diff-slider" style="margin-bottom: 12px;">
-                    <label for="diff-amp-slider" style="font-size: 0.78rem; color: var(--md-primary); font-weight: 600; display: block; margin-bottom: 4px;">
-                        Fark Büyütme Çarpanı: <span id="diff-amp-label">30x</span>
+                <div id="container-diff-slider" class="m3-field">
+                    <label class="field-label" for="diff-amp-slider">
+                        Büyütme Çarpanı: <span id="diff-amp-label" style="color: var(--md-primary);">30x</span>
                     </label>
-                    <input type="range" id="diff-amp-slider" min="5" max="100" value="30" step="5" style="width: 100%; accent-color: var(--md-primary);">
+                    <input type="range" id="diff-amp-slider" class="range-input" min="5" max="100" value="30" step="5">
                 </div>
 
-                <div style="text-align: center; background: #000; border-radius: 16px; padding: 12px; border: 1px solid var(--md-outline); margin-top: 10px;">
-                    <canvas id="canvas-diff" style="max-width: 100%; max-height: 220px; object-fit: contain; border-radius: 8px;"></canvas>
+                <div class="canvas-stage">
+                    <canvas id="canvas-diff"></canvas>
                 </div>
             </div>
         </div>
 
-        <!-- 3.D GÖRÜNMEZ METİN DEDEKTÖRÜ -->
+        <!-- 3.D GİZLİ METİN DEDEKTÖRÜ -->
         <div id="subtab-content-zerowidth" class="subtab-content">
             <div class="m3-field">
-                <label for="text-zerowidth-input">Şüpheli Metni Girin</label>
-                <textarea id="text-zerowidth-input" placeholder="Sosyal medya, chat veya dokümandan kopyalanan şüpheli metin..."></textarea>
+                <label class="field-label" for="text-zerowidth-input">İncelenecek Metin</label>
+                <textarea id="text-zerowidth-input" placeholder="Şüpheli metni buraya yapıştırın..."></textarea>
             </div>
-            <button type="button" class="m3-btn" id="btn-analyze-zerowidth">🔍 Görünmez Karakterleri Tara</button>
+            <button type="button" class="m3-btn" id="btn-analyze-zerowidth">
+                <svg class="icon" aria-hidden="true"><use href="#ic-search"/></svg>
+                <span>Gizli Karakterleri Tara</span>
+            </button>
 
-            <div id="container-zerowidth-results" style="display: none; background: var(--md-surface-dim); border-radius: 16px; padding: 16px; border: 1px solid var(--md-outline); margin-top: 16px;">
+            <div id="container-zerowidth-results" class="report-card" style="display: none;">
                 <div id="zerowidth-verdict-banner" class="m3-banner" style="margin-bottom: 12px;"></div>
-                <h4 id="zw-verdict" style="font-size: 0.95rem; margin-bottom: 6px;">Sonuç</h4>
-                <p id="zw-details" style="font-size: 0.8rem; color: var(--md-on-surface-variant); white-space: pre-line;"></p>
+                <h4 id="zw-verdict" class="report-verdict">Sonuç</h4>
+                <p id="zw-details" class="report-details" style="white-space: pre-line;"></p>
 
-                <!-- ASCII Smuggling Çözülen İçerik -->
-                <div id="container-smuggled-ascii" style="display: none; margin-top: 12px; margin-bottom: 12px;">
-                    <label for="text-smuggled-payload" style="font-size: 0.8rem; font-weight: 700; color: var(--md-primary); display: block; margin-bottom: 6px;">
-                        🔓 Çözülen ASCII Smuggling Yükü
+                <div id="container-smuggled-ascii" style="display: none; margin-top: 12px;">
+                    <label class="field-label-inline" for="text-smuggled-payload" style="color: var(--md-primary);">
+                        <svg class="icon icon-sm" aria-hidden="true"><use href="#ic-unlock"/></svg>
+                        <span>Çözülen ASCII Smuggling İçeriği</span>
                     </label>
-                    <textarea id="text-smuggled-payload" readonly style="min-height: 60px; font-family: monospace; color: var(--md-primary); background: #000; border-color: var(--md-primary);"></textarea>
+                    <textarea id="text-smuggled-payload" class="code-area" readonly></textarea>
                 </div>
 
-                <!-- BiDi Trojan Uyarısı -->
-                <div id="container-bidi-warning" class="m3-alert-error" style="display: none; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; font-size: 0.78rem; line-height: 1.4;">
-                    ⚠️ <b>BiDi Trojan Tespit Edildi:</b> Metinde Right-to-Left Override (RLO) veya ters yönde metin kontrol karakterleri bulundu! Bu karakterler zararlı dosya uzantılarını veya kod satırlarını ters çevirerek gizlemek için kullanılır.
+                <div id="container-bidi-warning" class="m3-banner m3-alert-error" style="display: none; margin-top: 12px; margin-bottom: 0;">
+                    <svg class="icon" aria-hidden="true"><use href="#ic-alert"/></svg>
+                    <span>
+                        <b>BiDi Kontrol Karakteri Tespit Edildi:</b> Metinde yön değiştirme (RLO vb.) karakterleri bulundu. Bu karakterler dosya uzantılarını veya kod satırlarını görsel olarak yanıltmak için kullanılabilir.
+                    </span>
                 </div>
 
-                <div id="zw-cleaned-box" style="margin-top: 10px;">
-                    <label for="text-zerowidth-clean" style="font-size: 0.75rem; color: var(--md-primary); font-weight: 700;">Temizlenmiş Metin (Tüm Gizli/BiDi Karakterler Arındırıldı):</label>
-                    <textarea id="text-zerowidth-clean" readonly style="min-height: 70px; margin-top: 4px; font-size: 0.85rem;"></textarea>
-                    <button type="button" class="m3-btn m3-btn-tonal" id="btn-copy-clean-text" style="margin-top: 8px; font-size: 0.8rem; padding: 6px 12px;">📋 Temiz Metni Kopyala</button>
+                <div id="zw-cleaned-box" style="margin-top: 12px;">
+                    <label class="field-label" for="text-zerowidth-clean">Temizlenmiş Metin</label>
+                    <textarea id="text-zerowidth-clean" readonly style="min-height: 70px; font-size: 0.86rem;"></textarea>
+                    <button type="button" class="m3-btn m3-btn-tonal m3-btn-sm" id="btn-copy-clean-text" style="margin-top: 8px;">
+                        <svg class="icon icon-sm" aria-hidden="true"><use href="#ic-copy"/></svg>
+                        <span>Temiz Metni Kopyala</span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -579,32 +903,41 @@
         <!-- 3.E ZSTEG DERİN TARAMA -->
         <div id="subtab-content-zsteg" class="subtab-content">
             <div class="m3-banner">
-                <span style="font-size: 1.2rem;">🕵️</span>
-                <span><b>zsteg Motoru:</b> Tüm kanal (RGB/BGR/RGBA/ABGR), bit derinliği (1b/2b) ve sıra (LSB/MSB) permütasyonlarını otomatik tarar; CTF bayrakları ve dosya imzalarını bulur.</span>
+                <svg class="icon" aria-hidden="true"><use href="#ic-radar"/></svg>
+                <span>RGB, BGR, RGBA ve ABGR kanallarında 56 bit/sıra kombinasyonunu tarar; gömülü metin ve dosya imzalarını listeler.</span>
             </div>
 
             <div class="m3-field">
-                <label for="file-zsteg">Taranacak PNG Görseli</label>
+                <label class="field-label" for="file-zsteg">Taranacak PNG Görseli</label>
                 <div class="m3-dropzone" id="dropzone-zsteg">
-                    <p id="label-zsteg-file">🕵️ PNG görselini seçin</p>
+                    <span class="dropzone-icon" aria-hidden="true">
+                        <svg class="icon icon-lg"><use href="#ic-upload"/></svg>
+                    </span>
+                    <p id="label-zsteg-file">PNG görselini seçin veya sürükleyin</p>
+                    <span class="dropzone-hint">56 kanal ve bit düzeni taranır</span>
                     <input type="file" id="file-zsteg" accept="image/png,image/*" aria-label="zsteg ile taranacak görsel">
                 </div>
             </div>
 
-            <button type="button" class="m3-btn" id="btn-start-zsteg">🚀 56 Kombinasyon Derin Taramayı Başlat</button>
+            <button type="button" class="m3-btn" id="btn-start-zsteg">
+                <svg class="icon" aria-hidden="true"><use href="#ic-radar"/></svg>
+                <span>56 Kombinasyon Taramasını Başlat</span>
+            </button>
 
-            <div id="container-zsteg-results" style="display: none; margin-top: 16px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <h4 style="font-size: 0.85rem; color: var(--md-primary); margin: 0;">📋 Bulunan Olası Stego / Dosya Akışları</h4>
-                    <span id="zsteg-findings-count" style="font-size: 0.75rem; color: var(--md-on-primary-container); background: var(--md-primary-container); padding: 2px 8px; border-radius: 100px;">0 Bulgu</span>
+            <div id="container-zsteg-results" class="report-card" style="display: none;">
+                <div class="report-row-header">
+                    <h4 class="report-heading" style="margin: 0;">Tespit Edilen Akışlar</h4>
+                    <span id="zsteg-findings-count" class="pill-badge">0 Bulgu</span>
                 </div>
 
-                <table class="forensic-table" id="zsteg-table">
-                    <thead>
-                        <tr><th>Kombinasyon</th><th>Bulgu / İmza</th><th>Örnek Metin</th><th>İşlem</th></tr>
-                    </thead>
-                    <tbody id="tbody-zsteg-results"></tbody>
-                </table>
+                <div class="table-scroll">
+                    <table class="forensic-table" id="zsteg-table">
+                        <thead>
+                            <tr><th>Kombinasyon</th><th>Bulgu / İmza</th><th>Örnek</th><th>İşlem</th></tr>
+                        </thead>
+                        <tbody id="tbody-zsteg-results"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </section>
@@ -624,8 +957,11 @@
     <div id="status-msg" class="m3-status" role="status" aria-live="polite"></div>
 
     <footer>
-        <p>🔒 Tamamen İstemci Taraflı (Sıfır Sunucu İletişimi) • Askeri Düzey Kriptografi</p>
-        <p>AES-256-GCM + ChaCha20-Poly1305 • Argon2id / PBKDF2 600.000 • Fridrich RS Analizi</p>
+        <p class="footer-trust">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#ic-shield"/></svg>
+            <span>Tüm işlemler tarayıcınızda yerel olarak çalışır; sunucuya veri gönderilmez.</span>
+        </p>
+        <p class="footer-tech">AES-256-GCM · ChaCha20-Poly1305 · Argon2id · PBKDF2 · Çevrimdışı PWA</p>
     </footer>
 </main>
 

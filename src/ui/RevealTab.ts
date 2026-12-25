@@ -86,6 +86,8 @@ export function initRevealTab(): void {
     setupDropzoneDragAndDrop(dropzoneReveal, fileRevealInput);
     setupDropzoneDragAndDrop(dropzoneQrScan, fileQrScanInput);
 
+    const labelRevealFile = document.getElementById('label-reveal-file');
+
     fileRevealInput.addEventListener('change', async () => {
         const file = fileRevealInput.files?.[0];
         if (!file) return;
@@ -97,8 +99,13 @@ export function initRevealTab(): void {
             }
             currentRevealImageData = await ImageEngine.loadImageData(file);
             setPreviewImage(previewReveal, file);
+            dropzoneReveal.classList.add('has-file');
+            if (labelRevealFile) {
+                labelRevealFile.textContent = `${file.name} (${currentRevealImageData.width} × ${currentRevealImageData.height} px)`;
+            }
         } catch (err: any) {
             currentRevealImageData = null;
+            dropzoneReveal.classList.remove('has-file');
             showStatus(`Görsel açılamadı: ${err.message}`, false);
         }
     });
@@ -107,15 +114,15 @@ export function initRevealTab(): void {
         const file = fileQrScanInput.files?.[0];
         if (!file) return;
 
-        labelQrScan.textContent = `⏳ Taranıyor: ${file.name}...`;
+        labelQrScan.textContent = `Taranıyor: ${file.name}...`;
         try {
             const decoded = await QREngine.scanFromFile(file);
             if (decoded) {
                 textRevealInput.value = decoded;
-                labelQrScan.textContent = `✓ Başarıyla okundu: ${file.name}`;
-                showStatus("QR kod içeriği çözme metin alanına aktarıldı!", true);
+                labelQrScan.textContent = `Okundu: ${file.name}`;
+                showStatus("QR kod içeriği metin alanına aktarıldı.", true);
             } else {
-                labelQrScan.textContent = `⚠️ QR Kod bulunamadı: ${file.name}`;
+                labelQrScan.textContent = `QR kod bulunamadı: ${file.name}`;
                 showStatus("Görsel içinde geçerli bir QR kod tespit edilemedi.", false);
             }
         } catch (err: any) {
@@ -141,7 +148,7 @@ export function initRevealTab(): void {
         try {
             const pass = passReveal.value;
             if (!pass || pass.trim().length === 0) {
-                showStatus("Lütfen şifre çözme parolasını girin.", false);
+                showStatus("Lütfen çözme parolasını girin.", false);
                 return;
             }
 
@@ -149,16 +156,16 @@ export function initRevealTab(): void {
             if (revealTypeTextRadio.checked) {
                 const rawText = textRevealInput.value;
                 if (!rawText) {
-                    showStatus("Lütfen çözülecek şifreli metni yapıştırın.", false);
+                    showStatus("Lütfen çözülecek metni yapıştırın.", false);
                     return;
                 }
 
                 let encryptedBytes: Uint8Array;
                 if (VariationSelectorEngine.hasVariationSelectors(rawText)) {
-                    updateProgress(30, "Emoji Varyasyon Seçicileri (VS1-VS16) ayıklanıyor...");
+                    updateProgress(30, "Varyasyon seçiciler (VS1–VS16) ayıklanıyor...");
                     encryptedBytes = VariationSelectorEngine.extract(rawText);
                 } else {
-                    updateProgress(30, "Görünmez sıfır-genişlikli karakterler ayıklanıyor...");
+                    updateProgress(30, "Sıfır genişlikli karakterler ayıklanıyor...");
                     encryptedBytes = ZeroWidthEngine.extractZeroWidth(rawText);
                 }
 
@@ -169,11 +176,11 @@ export function initRevealTab(): void {
 
                 textReveal.value = decryptedStr;
                 textReveal.style.display = 'block';
-                btnCopy.style.display = 'block';
-                btnClearOutput.style.display = 'block';
+                btnCopy.style.display = 'inline-flex';
+                btnClearOutput.style.display = 'inline-flex';
 
-                updateProgress(100, "Şifre başarıyla çözüldü!");
-                showStatus("Gizli mesaj başarıyla açığa çıkarıldı!", true);
+                updateProgress(100, "Çözme tamamlandı.");
+                showStatus("Gizli mesaj çözüldü.", true);
                 return;
             }
 
@@ -183,7 +190,7 @@ export function initRevealTab(): void {
                 return;
             }
 
-            updateProgress(20, "StegoCrypt akıllı çözücü başlatılıyor (v3/v2/v1)...");
+            updateProgress(20, "Format algılanıyor ve çözülüyor (v3/v2/v1)...");
             const pixelBufferCopy = currentRevealImageData.data.buffer.slice(0);
             const workerResult = await StegoWorkerClient.execute<{ decryptedBytes: ArrayBuffer }>(
                 'DECRYPT_AUTO',
@@ -222,11 +229,18 @@ export function initRevealTab(): void {
                         decryptedFileBlob = new Blob([fileBody.slice() as unknown as BlobPart]);
                         decompressedBytes.fill(0);
 
-                        btnDownloadFile.textContent = `💾 İndir: ${decryptedFileName} (${Math.round(fileBody.length / 1024)} KB)`;
-                        btnDownloadFile.style.display = 'block';
-                        btnClearOutput.style.display = 'block';
-                        updateProgress(100, "Dosya başarıyla çözüldü!");
-                        showStatus(`Görselin içinden "${decryptedFileName}" başarıyla çıkartıldı!`, true);
+                        const sizeKb = Math.max(1, Math.round(fileBody.length / 1024));
+                        const labelDownloadFile = document.getElementById('label-download-file');
+                        const downloadText = `İndir: ${decryptedFileName} (${sizeKb} KB)`;
+                        if (labelDownloadFile) {
+                            labelDownloadFile.textContent = downloadText;
+                        } else {
+                            btnDownloadFile.textContent = downloadText;
+                        }
+                        btnDownloadFile.style.display = 'inline-flex';
+                        btnClearOutput.style.display = 'inline-flex';
+                        updateProgress(100, "Dosya çözüldü.");
+                        showStatus(`"${decryptedFileName}" görselden çıkarıldı.`, true);
                         return;
                     }
                 } catch {
@@ -239,11 +253,11 @@ export function initRevealTab(): void {
 
             textReveal.value = plainText;
             textReveal.style.display = 'block';
-            btnCopy.style.display = 'block';
-            btnClearOutput.style.display = 'block';
+            btnCopy.style.display = 'inline-flex';
+            btnClearOutput.style.display = 'inline-flex';
 
-            updateProgress(100, "Mesaj çözüldü!");
-            showStatus("Gizli mesaj başarıyla açığa çıkarıldı!", true);
+            updateProgress(100, "Mesaj çözüldü.");
+            showStatus("Gizli mesaj çözüldü.", true);
         } catch (err: any) {
             showStatus(`Çözme başarısız: ${err.message}`, false);
         } finally {

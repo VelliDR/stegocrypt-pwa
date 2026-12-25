@@ -81,9 +81,9 @@ export const SteganalysisEngine = {
 
         let verdict = "Temiz / Doğal Görsel";
         if (probability >= 70) {
-            verdict = "⚠️ Yüksek Olasılıkla LSB Şifreli Veri İçeriyor";
+            verdict = "Yüksek Olasılıkla LSB Şifreli Veri İçeriyor";
         } else if (probability >= 30) {
-            verdict = "🔍 Şüpheli LSB Örüntüsü";
+            verdict = "Şüpheli LSB Örüntüsü";
         }
 
         return {
@@ -241,11 +241,11 @@ export const SteganalysisEngine = {
         let details = `RS analizi R ve S grupları arasında doğal simetri olduğunu gösteriyor (Tahmini LSB Replacement: %${estimatedPayloadPercent}).`;
 
         if (estimatedPayloadPercent >= 25) {
-            verdict = "⚠️ Yüksek Olasılıkla LSB Replacement İçeriyor";
+            verdict = "Yüksek Olasılıkla LSB Replacement İçeriyor";
             verdictLevel = 'stego';
             details = `RS analizi piksel gruplarında belirgin asimetri saptadı. Tahmini gömme oranı: %${estimatedPayloadPercent} (Not: LSB Matching bu testi atlatabilir).`;
         } else if (estimatedPayloadPercent >= 8) {
-            verdict = "🔍 Şüpheli LSB Modifikasyonu";
+            verdict = "Şüpheli LSB Modifikasyonu";
             verdictLevel = 'suspicious';
             details = `Piksel gruplarında hafif asimetri gözlemlendi (%${estimatedPayloadPercent}). Düşük oranlı gömme veya yapay sıkıştırma olabilir.`;
         }

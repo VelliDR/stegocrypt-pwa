@@ -161,7 +161,7 @@ export const ZstegScanner = {
         const flagMatch = text.match(FLAG_REGEX);
         if (flagMatch) {
             return {
-                signatureName: '🚩 CTF Bayrağı / Gizli Anahtar',
+                signatureName: 'CTF Bayrağı / Gizli Anahtar',
                 textSample: flagMatch[0],
                 confidence: 'high'
             };

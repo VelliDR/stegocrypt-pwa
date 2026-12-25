@@ -94,6 +94,8 @@ export function initInspectTab(): void {
 
     setupDropzoneDragAndDrop(dropzoneInspect, fileInspectInput);
 
+    const labelInspectFile = document.getElementById('label-inspect-file');
+
     fileInspectInput.addEventListener('change', async () => {
         const file = fileInspectInput.files?.[0];
         if (!file) return;
@@ -102,6 +104,10 @@ export function initInspectTab(): void {
             clearStatus();
             const inspectImg = await ImageEngine.loadImageData(file, { preserveAlpha: true });
             currentInspectImageData = inspectImg;
+            dropzoneInspect.classList.add('has-file');
+            if (labelInspectFile) {
+                labelInspectFile.textContent = `${file.name} (${inspectImg.width} × ${inspectImg.height} px)`;
+            }
             getEl('inspect-controls').style.display = 'block';
 
             const chiBuf = inspectImg.data.buffer.slice(0);
@@ -116,7 +122,7 @@ export function initInspectTab(): void {
             inspectProbBadge.style.backgroundColor = chi.isStego ? 'var(--md-error-container)' : 'var(--md-primary-container)';
             inspectProbBadge.style.color = chi.isStego ? 'var(--md-on-error-container)' : 'var(--md-on-primary-container)';
             inspectVerdict.textContent = chi.verdict;
-            inspectDetails.textContent = `χ²: ${chi.chiSquare} | p-değeri: ${chi.pValue} | Serbestlik Derecesi: ${chi.degreesOfFreedom}`;
+            inspectDetails.textContent = `χ²: ${chi.chiSquare} · p-değeri: ${chi.pValue} · Serbestlik Derecesi: ${chi.degreesOfFreedom}`;
 
             const rsBuf = inspectImg.data.buffer.slice(0);
             const rsRes = await StegoWorkerClient.execute<{ rsResult: any }>('ANALYZE_RS', {
@@ -135,6 +141,7 @@ export function initInspectTab(): void {
 
             await renderInspectCanvas();
         } catch (err: any) {
+            dropzoneInspect.classList.remove('has-file');
             showStatus(`Steganaliz hatası: ${err.message}`, false);
         }
     });
@@ -147,6 +154,7 @@ export function initInspectTab(): void {
     // 3.B Binary Triage
     const dropzoneBinary = getEl<HTMLElement>('dropzone-binary');
     const fileBinaryInput = getEl<HTMLInputElement>('file-binary');
+    const labelBinaryFile = document.getElementById('label-binary-file');
     const containerBinaryResults = getEl<HTMLElement>('container-binary-results');
     const binaryReportBox = getEl<HTMLElement>('binary-report');
     const binaryFormatBadge = getEl<HTMLElement>('binary-format-badge');
@@ -174,10 +182,14 @@ export function initInspectTab(): void {
             const res = await StegoWorkerClient.execute<{ report: BinaryInspectionReport }>('INSPECT_BINARY', { fileBuffer: buf }, [buf]);
             const r = res.report;
 
+            dropzoneBinary.classList.add('has-file');
+            if (labelBinaryFile) {
+                labelBinaryFile.textContent = `${file.name} (${Math.max(1, Math.round(r.fileSize / 1024))} KB)`;
+            }
             containerBinaryResults.style.display = 'block';
             binaryReportBox.style.display = 'block';
             binaryFormatBadge.textContent = r.format.toUpperCase();
-            binarySizeLbl.textContent = `${Math.round(r.fileSize / 1024)} KB`;
+            binarySizeLbl.textContent = `${Math.max(1, Math.round(r.fileSize / 1024))} KB`;
             binaryVerdict.textContent = r.verdict;
             binaryDetails.textContent = r.verdictDetails;
 
@@ -237,8 +249,9 @@ export function initInspectTab(): void {
                     tdOffset.textContent = `0x${chunk.offset.toString(16)}`;
 
                     const tdCrc = document.createElement('td');
-                    tdCrc.style.color = chunk.crcValid ? '#4caf50' : '#f44336';
-                    tdCrc.textContent = chunk.crcValid ? '✓ Geçerli' : '✗ Hatalı';
+                    tdCrc.style.color = chunk.crcValid ? '#8eba96' : '#ffb4ab';
+                    tdCrc.style.fontWeight = '600';
+                    tdCrc.textContent = chunk.crcValid ? 'Geçerli' : 'Hatalı';
 
                     tr.append(tdType, tdLen, tdOffset, tdCrc);
                     binaryChunksTbody.appendChild(tr);
@@ -419,18 +432,19 @@ export function initInspectTab(): void {
         containerZerowidthResults.style.display = 'block';
 
         if (report.hasZeroWidth) {
-            zerowidthVerdictBanner.textContent = "🚨 Gizli Karakter Tespit Edildi! (Sıfır Genişlik / Smuggling / BiDi)";
+            zerowidthVerdictBanner.textContent = "Gizli Karakter Tespit Edildi (Sıfır Genişlik / Smuggling / BiDi)";
+            zerowidthVerdictBanner.className = "m3-banner m3-alert-error";
             if (report.hasBidiTrojan) {
-                zwVerdict.textContent = "🚨 Kritik Uyarı: BiDi Truva Atı ve Gizli Karakterler Tespit Edildi!";
+                zwVerdict.textContent = "Kritik Uyarı: BiDi kontrol karakteri ve gizli karakterler tespit edildi";
                 zwVerdict.style.color = 'var(--md-error)';
-                containerBidiWarning.style.display = 'block';
+                containerBidiWarning.style.display = 'flex';
             } else {
-                zwVerdict.textContent = "⚠️ Şüpheli / Görünmez Karakterler Tespit Edildi!";
+                zwVerdict.textContent = "Gizli veya görünmez karakterler tespit edildi";
                 zwVerdict.style.color = 'var(--md-error)';
                 containerBidiWarning.style.display = 'none';
             }
 
-            zwDetails.textContent = `Toplam ${report.count} adet şüpheli / gizli karakter tespit edildi.\nTespit Edilen Türler: ${report.types.join(', ')}`;
+            zwDetails.textContent = `Toplam ${report.count} adet gizli karakter tespit edildi.\nTespit edilen türler: ${report.types.join(', ')}`;
 
             if (report.smuggledText) {
                 containerSmuggledAscii.style.display = 'block';
@@ -442,10 +456,11 @@ export function initInspectTab(): void {
 
             textZerowidthClean.value = report.cleanedText;
         } else {
-            zerowidthVerdictBanner.textContent = "✓ Temiz Metin (Görünmez veya Aldatıcı Karakter Yok)";
-            zwVerdict.textContent = "✓ Temiz Metin (Görünmez veya Aldatıcı Karakter Yok)";
+            zerowidthVerdictBanner.textContent = "Temiz Metin — Gizli veya yanıltıcı karakter bulunamadı";
+            zerowidthVerdictBanner.className = "m3-banner m3-banner-success";
+            zwVerdict.textContent = "Temiz Metin";
             zwVerdict.style.color = 'var(--md-primary)';
-            zwDetails.textContent = "Metinde herhangi bir sıfır-genişlikli, variation selector, BiDi yönlendirici, dolgu veya tag karakteri bulunamadı.";
+            zwDetails.textContent = "Metinde sıfır genişlikli, varyasyon seçici, BiDi yönlendirici veya tag karakteri bulunamadı.";
             containerSmuggledAscii.style.display = 'none';
             textSmuggledPayload.value = '';
             containerBidiWarning.style.display = 'none';
