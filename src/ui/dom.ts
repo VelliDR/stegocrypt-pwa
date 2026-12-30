@@ -62,6 +62,26 @@ export function setPreviewImage(imgEl: HTMLImageElement, file: File): void {
     imgEl.style.display = 'block';
 }
 
+export function clearPreviewImage(imgEl: HTMLImageElement): void {
+    const prevUrl = activePreviewUrls.get(imgEl);
+    if (prevUrl) {
+        URL.revokeObjectURL(prevUrl);
+        activePreviewUrls.delete(imgEl);
+    }
+    imgEl.removeAttribute('src');
+    imgEl.style.display = 'none';
+}
+
+export function resetPasswordField(input: HTMLInputElement): void {
+    input.value = '';
+    input.type = 'password';
+    const toggleBtn = document.querySelector<HTMLButtonElement>(`.btn-toggle-pass[data-target="${input.id}"]`);
+    if (toggleBtn) {
+        toggleBtn.classList.remove('is-visible');
+        toggleBtn.setAttribute('aria-pressed', 'false');
+    }
+}
+
 export function setupDropzoneDragAndDrop(dropzone: HTMLElement, fileInput: HTMLInputElement): void {
     ['dragover', 'dragenter'].forEach(ev => {
         dropzone.addEventListener(ev, (e) => {

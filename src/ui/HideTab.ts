@@ -12,9 +12,11 @@ import { CryptoEngine } from '../crypto/CryptoEngine.ts';
 import { QREngine } from '../codec/QREngine.ts';
 import type { CipherAlgorithm, DistributionMode, EmbedMethod, LsbMode, SimpleImageData } from '../types/index.ts';
 import {
+    clearPreviewImage,
     clearStatus,
     evaluatePasswordStrength,
     getEl,
+    resetPasswordField,
     safeWriteClipboard,
     setPreviewImage,
     setupDropzoneDragAndDrop,
@@ -482,6 +484,52 @@ export function initHideTab(): void {
         }
     });
 
+    function resetHideSensitiveState(): void {
+        if (riskDebounceTimer) {
+            clearTimeout(riskDebounceTimer);
+            riskDebounceTimer = null;
+        }
+        riskRequestNonce++;
+
+        resetPasswordField(passHide);
+        resetPasswordField(passDecoy);
+        passStrengthRow.style.display = 'none';
+        passStrengthFill.style.width = '0%';
+        passStrengthText.textContent = '';
+
+        textHide.value = '';
+        textDecoy.value = '';
+
+        if (currentCarrierImageData) {
+            currentCarrierImageData.data.fill(0);
+            currentCarrierImageData = null;
+        }
+        fileHideInput.value = '';
+        clearPreviewImage(previewHide);
+        dropzoneHide.classList.remove('has-file');
+        labelCarrierHide.textContent = 'Görsel seçin veya sürükleyip bırakın';
+        carrierInfoBadge.style.display = 'none';
+        carrierInfoBadge.textContent = '';
+
+        selectedSecretFile = null;
+        fileSecretInput.value = '';
+        dropzoneSecretFile.classList.remove('has-file');
+        labelSecretFile.textContent = 'Dosya seçin veya sürükleyip bırakın';
+
+        generatedPngBlob = null;
+        btnShare.style.display = 'none';
+        containerRiskIndicator.style.display = 'none';
+
+        textInvisibleOutput.value = '';
+        invisibleByteInfo.textContent = '';
+        containerInvisibleOutput.style.display = 'none';
+        containerQrPreview.style.display = 'none';
+        const qrCtx = canvasQr.getContext('2d');
+        if (qrCtx) {
+            qrCtx.clearRect(0, 0, canvasQr.width, canvasQr.height);
+        }
+    }
+
     btnShare.addEventListener('click', () => {
         if (!generatedPngBlob) return;
         const url = URL.createObjectURL(generatedPngBlob);
@@ -490,6 +538,8 @@ export function initHideTab(): void {
         a.download = `stegocrypt_v3_${Date.now()}.png`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
+        resetHideSensitiveState();
+        showStatus("Şifreli PNG indirildi; parola ve dosyalar güvenlik için temizlendi.", true);
     });
 
     btnCopyInvisible.addEventListener('click', async () => {
@@ -524,7 +574,8 @@ export function initHideTab(): void {
             a.href = dataUrl;
             a.download = `stegocrypt_qr_${Date.now()}.png`;
             a.click();
-            showStatus("QR kod görseli indirildi.", true);
+            resetHideSensitiveState();
+            showStatus("QR kod görseli indirildi; parola ve metin güvenlik için temizlendi.", true);
         } catch {
             showStatus("QR kod indirilemedi.", false);
         }

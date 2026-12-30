@@ -12,8 +12,10 @@ import { CryptoEngine } from '../crypto/CryptoEngine.ts';
 import { QREngine } from '../codec/QREngine.ts';
 import type { SimpleImageData } from '../types/index.ts';
 import {
+    clearPreviewImage,
     clearStatus,
     getEl,
+    resetPasswordField,
     safeWriteClipboard,
     sanitizeFilename,
     setPreviewImage,
@@ -265,6 +267,23 @@ export function initRevealTab(): void {
         }
     });
 
+    function resetRevealSensitiveState(): void {
+        clearDecryptedOutput();
+        resetPasswordField(passReveal);
+        if (currentRevealImageData) {
+            currentRevealImageData.data.fill(0);
+            currentRevealImageData = null;
+        }
+        fileRevealInput.value = '';
+        clearPreviewImage(previewReveal);
+        dropzoneReveal.classList.remove('has-file');
+        if (labelRevealFile) {
+            labelRevealFile.textContent = 'Şifreli PNG görselini seçin veya sürükleyin';
+        }
+        textRevealInput.value = '';
+        decryptedFileName = 'decrypted_secret.bin';
+    }
+
     btnDownloadFile.addEventListener('click', () => {
         if (!decryptedFileBlob) return;
         const url = URL.createObjectURL(decryptedFileBlob);
@@ -273,6 +292,8 @@ export function initRevealTab(): void {
         a.download = decryptedFileName;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
+        resetRevealSensitiveState();
+        showStatus("Çözülen dosya indirildi; parola ve görsel güvenlik için temizlendi.", true);
     });
 
     btnCopy.addEventListener('click', async () => {
@@ -287,7 +308,7 @@ export function initRevealTab(): void {
     });
 
     btnClearOutput.addEventListener('click', () => {
-        clearDecryptedOutput();
+        resetRevealSensitiveState();
         clearStatus();
     });
 }

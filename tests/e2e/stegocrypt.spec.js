@@ -728,8 +728,13 @@ test.describe('StegoCrypt PWA - Core E2E Tests', () => {
         await page.locator('#btn-decrypt').click();
         await expect(page.locator('#text-reveal')).toHaveValue(seqMsg);
 
-        // B) ChaCha20-Poly1305 Adaptive mode roundtrip
+        // B) ChaCha20-Poly1305 Adaptive mode roundtrip (indirme sonrası temizlik doğrulaması ile)
         await page.locator('#btn-tab-hide').click();
+        await expect(page.locator('#pass-hide')).toHaveValue('');
+        await expect(page.locator('#text-hide')).toHaveValue('');
+        await expect(page.locator('#btn-share')).toBeHidden();
+
+        await page.locator('#file-hide').setInputFiles(carrierPath);
         await page.locator('#scatter-mode-adaptive').check();
         await page.locator('#cipher-chacha20').check();
         const chachaMsg = 'ChaCha20-Poly1305 E2E Testi 🚀';
@@ -770,6 +775,11 @@ test.describe('StegoCrypt PWA - Core E2E Tests', () => {
             await page.locator('#btn-share').click();
             const stegoPath = await (await dlPromise).path();
 
+            // İndirme sonrası parola, dosya ve önizleme temizlenmeli
+            await expect(page.locator('#pass-hide')).toHaveValue('');
+            await expect(page.locator('#preview-hide')).toBeHidden();
+            await expect(page.locator('#btn-share')).toBeHidden();
+
             await page.locator('#btn-tab-reveal').click();
             await page.locator('#file-reveal').setInputFiles(stegoPath);
             await page.locator('#pass-reveal').fill('Utf8FilenamePass!2026');
@@ -784,6 +794,11 @@ test.describe('StegoCrypt PWA - Core E2E Tests', () => {
             const extractedPath = await (await fileDlPromise).path();
             const extractedContent = fs.readFileSync(extractedPath, 'utf8');
             expect(extractedContent).toBe(expectedBody);
+
+            // Çözülen dosya indirildikten sonra parola ve görsel temizlenmeli
+            await expect(page.locator('#pass-reveal')).toHaveValue('');
+            await expect(page.locator('#preview-reveal')).toBeHidden();
+            await expect(btnDownloadFile).toBeHidden();
         } finally {
             if (fs.existsSync(utf8FilePath)) fs.unlinkSync(utf8FilePath);
         }
