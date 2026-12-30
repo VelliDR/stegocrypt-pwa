@@ -1,7 +1,25 @@
 import { defineConfig, devices } from '@playwright/test';
 import fs from 'node:fs';
+import path from 'node:path';
 
-const localChromium = !process.env.CI && fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined;
+function resolveLocalChromium() {
+  if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH && fs.existsSync(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH)) {
+    return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+  }
+  if (!process.env.CI && fs.existsSync('/usr/bin/chromium')) {
+    return '/usr/bin/chromium';
+  }
+  if (!process.env.CI && fs.existsSync('/opt/ms-playwright')) {
+    const dirs = fs.readdirSync('/opt/ms-playwright').filter(d => d.startsWith('chromium-')).sort().reverse();
+    for (const d of dirs) {
+      const candidate = path.join('/opt/ms-playwright', d, 'chrome-linux64', 'chrome');
+      if (fs.existsSync(candidate)) return candidate;
+    }
+  }
+  return undefined;
+}
+
+const localChromium = resolveLocalChromium();
 
 export default defineConfig({
   testDir: './tests/e2e',

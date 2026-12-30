@@ -28,7 +28,7 @@
 ## 🛡️ Temel Yetenekler & Mühendislik Mimarisi
 
 ### 1. Kriptografi ve Anahtar Yönetimi
-* **AES-256-GCM (AEAD):** Gizlilik ve kimlik doğrulama/bütünlük koruması.
+* **AES-256-GCM & ChaCha20-Poly1305 (AEAD):** Gizlilik ve kimlik doğrulama/bütünlük koruması (RFC 8439 ChaCha20-Poly1305 seçeneği dahil).
 * **Bellek-Zorlu KDF:** GPU/ASIC kaba kuvvet saldırılarına karşı **Argon2id (64 MB RAM Wasm)** veya OWASP önerisiyle **600.000 iterasyonlu PBKDF2-HMAC-SHA256**.
 * **HKDF-Expand:** Çoklu katman anahtarları ve afin permütasyon tohumları tek anahtardan standart HKDF ile türetilir.
 * **Erken Doğrulama:** Yanlış parola girildiğinde, KDF aşamasının ardından şifreli gövde işlenmeden/çözülmeden erkenden reddedilir.

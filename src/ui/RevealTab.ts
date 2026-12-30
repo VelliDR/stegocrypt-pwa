@@ -209,8 +209,8 @@ export function initRevealTab(): void {
             try {
                 decompressedBytes = await CompressionEngine.decompress(new Uint8Array(workerResult.decryptedBytes));
             } catch {
-                // Sıkıştırılmamış eski versiyon fallback
-                decompressedBytes = new Uint8Array(workerResult.decryptedBytes);
+                // Sıkıştırılmamış eski versiyon fallback: finally sıfırlamasından etkilenmemesi için kopyala
+                decompressedBytes = new Uint8Array(workerResult.decryptedBytes).slice();
             } finally {
                 new Uint8Array(workerResult.decryptedBytes).fill(0);
             }

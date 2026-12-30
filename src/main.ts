@@ -20,8 +20,36 @@ const tabHide = getEl<HTMLElement>('tab-hide');
 const tabReveal = getEl<HTMLElement>('tab-reveal');
 const tabInspect = getEl<HTMLElement>('tab-inspect');
 
+const mainTabBtns = [btnTabHide, btnTabReveal, btnTabInspect];
+const mainTabIds: Array<'hide' | 'reveal' | 'inspect'> = ['hide', 'reveal', 'inspect'];
+
+function syncRovingTabindex(buttons: HTMLButtonElement[], activeIndex: number): void {
+    buttons.forEach((btn, idx) => {
+        btn.tabIndex = idx === activeIndex ? 0 : -1;
+    });
+}
+
+function bindTablistKeyboard(buttons: HTMLButtonElement[], onSelect: (idx: number) => void): void {
+    buttons.forEach((btn, idx) => {
+        btn.addEventListener('keydown', (e: KeyboardEvent) => {
+            let nextIdx: number | null = null;
+            if (e.key === 'ArrowRight') nextIdx = (idx + 1) % buttons.length;
+            else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + buttons.length) % buttons.length;
+            else if (e.key === 'Home') nextIdx = 0;
+            else if (e.key === 'End') nextIdx = buttons.length - 1;
+
+            if (nextIdx !== null) {
+                e.preventDefault();
+                onSelect(nextIdx);
+                buttons[nextIdx]?.focus();
+            }
+        });
+    });
+}
+
 function activateTab(tab: 'hide' | 'reveal' | 'inspect'): void {
     clearStatus();
+    const activeIdx = mainTabIds.indexOf(tab);
     btnTabHide.classList.toggle('active', tab === 'hide');
     btnTabReveal.classList.toggle('active', tab === 'reveal');
     btnTabInspect.classList.toggle('active', tab === 'inspect');
@@ -29,6 +57,7 @@ function activateTab(tab: 'hide' | 'reveal' | 'inspect'): void {
     btnTabHide.setAttribute('aria-selected', String(tab === 'hide'));
     btnTabReveal.setAttribute('aria-selected', String(tab === 'reveal'));
     btnTabInspect.setAttribute('aria-selected', String(tab === 'inspect'));
+    syncRovingTabindex(mainTabBtns, activeIdx);
 
     tabHide.classList.toggle('active', tab === 'hide');
     tabReveal.classList.toggle('active', tab === 'reveal');
@@ -38,6 +67,8 @@ function activateTab(tab: 'hide' | 'reveal' | 'inspect'): void {
 btnTabHide.addEventListener('click', () => activateTab('hide'));
 btnTabReveal.addEventListener('click', () => activateTab('reveal'));
 btnTabInspect.addEventListener('click', () => activateTab('inspect'));
+syncRovingTabindex(mainTabBtns, 0);
+bindTablistKeyboard(mainTabBtns, (idx) => activateTab(mainTabIds[idx]!));
 
 const subtabBtns = [
     getEl<HTMLButtonElement>('btn-subtab-lsb'),
@@ -54,18 +85,23 @@ const subtabContents = [
     getEl<HTMLElement>('subtab-content-zsteg')
 ];
 
-subtabBtns.forEach((btn, idx) => {
-    btn.addEventListener('click', () => {
-        subtabBtns.forEach(b => {
-            b.classList.remove('active');
-            b.setAttribute('aria-selected', 'false');
-        });
-        subtabContents.forEach(c => c.classList.remove('active'));
-        btn.classList.add('active');
-        btn.setAttribute('aria-selected', 'true');
-        subtabContents[idx]?.classList.add('active');
+function activateSubtab(idx: number): void {
+    subtabBtns.forEach((b, i) => {
+        const isActive = i === idx;
+        b.classList.toggle('active', isActive);
+        b.setAttribute('aria-selected', String(isActive));
     });
+    subtabContents.forEach((c, i) => {
+        c.classList.toggle('active', i === idx);
+    });
+    syncRovingTabindex(subtabBtns, idx);
+}
+
+subtabBtns.forEach((btn, idx) => {
+    btn.addEventListener('click', () => activateSubtab(idx));
 });
+syncRovingTabindex(subtabBtns, 0);
+bindTablistKeyboard(subtabBtns, activateSubtab);
 
 // -----------------------------------------------------------------------------
 // Sekme Kontrolcülerini ve Parola Araçlarını Başlat

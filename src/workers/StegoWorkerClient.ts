@@ -5,6 +5,8 @@
  */
 
 import type { WorkerAction, WorkerResponse } from '../types/index.ts';
+import { PngCodec } from '../codec/PngCodec.ts';
+import { ZeroWidthDetector } from '../forensics/ZeroWidthDetector.ts';
 
 interface PendingRequest {
     resolve: (val: any) => void;
@@ -111,7 +113,6 @@ export const StegoWorkerClient = {
         }
 
         if (action === 'PNG_DECODE') {
-            const { PngCodec } = await import('../codec/PngCodec.ts');
             const decoded = await PngCodec.decode(data.fileBuffer);
             return {
                 width: decoded.width,
@@ -197,7 +198,6 @@ export const StegoWorkerClient = {
         }
 
         if (action === 'ANALYZE_TEXT') {
-            const { ZeroWidthDetector } = await import('../forensics/ZeroWidthDetector.ts');
             const analysis = ZeroWidthDetector.analyze(data.text);
             return { analysis } as T;
         }

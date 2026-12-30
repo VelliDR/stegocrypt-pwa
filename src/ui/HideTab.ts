@@ -121,8 +121,12 @@ export function initHideTab(): void {
         }
     }
 
+    let riskRequestNonce = 0;
+    let riskDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+
     function updateRiskAssessment(): void {
         if (!currentCarrierImageData || typeInvisibleRadio.checked) {
+            riskRequestNonce++;
             containerRiskIndicator.style.display = 'none';
             return;
         }
@@ -139,10 +143,12 @@ export function initHideTab(): void {
         }
 
         if (payloadBytes === 0) {
+            riskRequestNonce++;
             containerRiskIndicator.style.display = 'none';
             return;
         }
 
+        const nonce = ++riskRequestNonce;
         const lsbMode: LsbMode = density1lsbRadio.checked ? 1 : 2;
         const bufCopy = currentCarrierImageData.data.buffer.slice(0);
 
@@ -153,6 +159,7 @@ export function initHideTab(): void {
             payloadBytes,
             lsbMode
         }, [bufCopy]).then((res) => {
+            if (nonce !== riskRequestNonce) return;
             const risk = res.risk;
             containerRiskIndicator.style.display = 'block';
             riskBadge.textContent = `${risk.label.toUpperCase()} (%${risk.usagePercent.toFixed(1)})`;
@@ -162,8 +169,17 @@ export function initHideTab(): void {
             riskProgressBar.style.backgroundColor = risk.badgeColor;
             riskMessage.textContent = risk.message;
         }).catch(() => {
+            if (nonce !== riskRequestNonce) return;
             containerRiskIndicator.style.display = 'none';
         });
+    }
+
+    function scheduleRiskAssessment(): void {
+        if (riskDebounceTimer) clearTimeout(riskDebounceTimer);
+        riskDebounceTimer = setTimeout(() => {
+            riskDebounceTimer = null;
+            updateRiskAssessment();
+        }, 150);
     }
 
     const containerImageSettings = document.getElementById('container-image-settings');
@@ -282,8 +298,8 @@ export function initHideTab(): void {
     setupDropzoneDragAndDrop(dropzoneHide, fileHideInput);
     setupDropzoneDragAndDrop(dropzoneSecretFile, fileSecretInput);
 
-    textHide.addEventListener('input', updateRiskAssessment);
-    textDecoy.addEventListener('input', updateRiskAssessment);
+    textHide.addEventListener('input', scheduleRiskAssessment);
+    textDecoy.addEventListener('input', scheduleRiskAssessment);
 
     fileSecretInput.addEventListener('change', () => {
         selectedSecretFile = fileSecretInput.files?.[0] || null;
@@ -291,6 +307,9 @@ export function initHideTab(): void {
             dropzoneSecretFile.classList.add('has-file');
             const sizeKb = Math.max(1, Math.round(selectedSecretFile.size / 1024));
             labelSecretFile.textContent = `${selectedSecretFile.name} (${sizeKb} KB)`;
+        } else {
+            dropzoneSecretFile.classList.remove('has-file');
+            labelSecretFile.textContent = 'Dosya seçin veya sürükleyip bırakın';
         }
         updateRiskAssessment();
     });

@@ -215,15 +215,20 @@ export function initInspectTab(): void {
 
             if (r.trailingData) {
                 const trailing = r.trailingData;
+                const ext = trailing.possibleExtension || 'bin';
                 binaryOverlayCard.style.display = 'block';
                 binaryOverlayDetails.textContent = r.verdictDetails;
                 binaryOverlayHex.textContent = trailing.hexPreview;
+                const btnSpan = btnDownloadOverlay.querySelector('span');
+                if (btnSpan) {
+                    btnSpan.textContent = `Ek Veriyi İndir (.${ext})`;
+                }
                 btnDownloadOverlay.onclick = () => {
                     const blob = new Blob([trailing.bytes as unknown as BlobPart]);
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement('a');
                     a.href = url;
-                    a.download = `overlay_extracted.${trailing.possibleExtension || 'bin'}`;
+                    a.download = `overlay_extracted.${ext}`;
                     a.click();
                     setTimeout(() => URL.revokeObjectURL(url), 1000);
                 };
@@ -260,6 +265,7 @@ export function initInspectTab(): void {
                 binaryChunksContainer.style.display = 'none';
             }
         } catch (err: any) {
+            dropzoneBinary.classList.remove('has-file');
             showStatus(`İkili analiz hatası: ${err.message}`, false);
         }
     });
@@ -275,6 +281,7 @@ export function initInspectTab(): void {
         height: number;
     } | null = null;
     let diffAmpTimer: ReturnType<typeof setTimeout> | null = null;
+    let diffRenderNonce = 0;
 
     const dropzoneDiffOrig = getEl<HTMLElement>('dropzone-diff-orig');
     const dropzoneDiffStego = getEl<HTMLElement>('dropzone-diff-stego');
@@ -303,9 +310,11 @@ export function initInspectTab(): void {
         try {
             clearStatus();
             diffOrigImageData = await ImageEngine.loadImageData(f, { preserveAlpha: true });
+            dropzoneDiffOrig.classList.add('has-file');
             labelDiffCover.textContent = `Cover (${diffOrigImageData.width}x${diffOrigImageData.height})`;
         } catch (err: any) {
             diffOrigImageData = null;
+            dropzoneDiffOrig.classList.remove('has-file');
             showStatus(`Referans görsel yüklenemedi: ${err.message}`, false);
         }
     });
@@ -316,9 +325,11 @@ export function initInspectTab(): void {
         try {
             clearStatus();
             diffStegoImageData = await ImageEngine.loadImageData(f, { preserveAlpha: true });
+            dropzoneDiffStego.classList.add('has-file');
             labelDiffStego.textContent = `Stego (${diffStegoImageData.width}x${diffStegoImageData.height})`;
         } catch (err: any) {
             diffStegoImageData = null;
+            dropzoneDiffStego.classList.remove('has-file');
             showStatus(`Şüpheli görsel yüklenemedi: ${err.message}`, false);
         }
     });
@@ -347,6 +358,7 @@ export function initInspectTab(): void {
         if (diffAmpTimer) clearTimeout(diffAmpTimer);
         diffAmpTimer = setTimeout(async () => {
             if (!diffOrigImageData || !diffStegoImageData || !cachedDiffResult) return;
+            const nonce = ++diffRenderNonce;
             try {
                 const amp = parseInt(diffAmpSlider.value || '30', 10);
                 const b1 = diffOrigImageData.data.buffer.slice(0);
@@ -358,6 +370,7 @@ export function initInspectTab(): void {
                     height: diffOrigImageData.height,
                     amplifier: amp
                 }, [b1, b2]);
+                if (nonce !== diffRenderNonce) return;
                 if (cachedDiffResult) {
                     cachedDiffResult.ampDiffBuffer = res.ampDiffBuffer;
                     renderDiffCanvas();
@@ -492,9 +505,11 @@ export function initInspectTab(): void {
         try {
             clearStatus();
             zstegImageData = await ImageEngine.loadImageData(f, { preserveAlpha: true });
+            dropzoneZsteg.classList.add('has-file');
             labelZstegFile.textContent = `${f.name} (${zstegImageData.width}×${zstegImageData.height})`;
         } catch (err: any) {
             zstegImageData = null;
+            dropzoneZsteg.classList.remove('has-file');
             showStatus(`zsteg görseli yüklenemedi: ${err.message}`, false);
         }
     });

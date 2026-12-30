@@ -1,4 +1,6 @@
 :root {
+    color-scheme: dark;
+    accent-color: #8eba96;
     --md-primary: #8eba96;
     --md-primary-hover: #a1cca8;
     --md-on-primary: #102415;
@@ -159,6 +161,7 @@ header p {
 }
 
 .m3-segment-btn {
+    position: relative;
     padding: 10px 12px;
     border: none;
     background: transparent;
@@ -179,10 +182,21 @@ header p {
     background-color: rgba(255, 255, 255, 0.03);
 }
 
-.m3-segment-btn.active {
+.m3-segment-btn.active,
+.m3-segment-btn[aria-selected="true"] {
     background-color: var(--md-primary-container);
     color: var(--md-on-primary-container);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.m3-segment-btn[aria-selected="true"]::after {
+    content: '';
+    position: absolute;
+    left: 20%;
+    right: 20%;
+    bottom: 2px;
+    border-bottom: 2px solid var(--md-primary);
+    border-radius: 99px;
 }
 
 /* Fields & Labels */

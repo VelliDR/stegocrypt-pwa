@@ -6,7 +6,12 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
     <title>StegoCrypt — Görsel ve Metin Steganografi</title>
     <meta name="description" content="Tarayıcıda tamamen yerel çalışan görsel ve metin steganografi, şifreleme ve steganaliz aracı.">
+    <meta name="color-scheme" content="dark">
     <meta name="theme-color" content="#131614">
+    <meta property="og:title" content="StegoCrypt — Görsel ve Metin Steganografi">
+    <meta property="og:description" content="Tamamen tarayıcıda çalışan istemci taraflı görsel/metin steganografi, AEAD şifreleme ve adli bilişim aracı.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://vellidr.github.io/stegocrypt-pwa/">
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/x-icon" href="./favicon.ico">
     <link rel="icon" type="image/png" href="./icon-192.png">
@@ -665,7 +670,7 @@
         </div>
 
         <!-- 3.A LSB ANALİZİ -->
-        <div id="subtab-content-lsb" class="subtab-content active">
+        <div id="subtab-content-lsb" class="subtab-content active" role="tabpanel" aria-labelledby="btn-subtab-lsb">
             <div class="m3-field">
                 <label class="field-label" for="file-inspect">Analiz Edilecek Görsel</label>
                 <div class="m3-dropzone" id="dropzone-inspect">
@@ -680,7 +685,7 @@
 
             <div id="inspect-controls" style="display: none;">
                 <div class="m3-field">
-                    <label class="field-label" id="inspect-canvas-label">Röntgen Filtresi &amp; Görünüm: Bit Düzlemi 0 (LSB)</label>
+                    <span class="field-label" id="inspect-canvas-label">Röntgen Filtresi &amp; Görünüm: Bit Düzlemi 0 (LSB)</span>
                     <div class="mode-grid mode-grid-2">
                         <label class="mode-card">
                             <input type="radio" name="inspect-view-mode" value="bitplane" checked id="view-mode-bitplane">
@@ -741,7 +746,7 @@
         </div>
 
         <!-- 3.B İKİLİ YAPI -->
-        <div id="subtab-content-binary" class="subtab-content">
+        <div id="subtab-content-binary" class="subtab-content" role="tabpanel" aria-labelledby="btn-subtab-binary">
             <div class="m3-field">
                 <label class="field-label" for="file-binary">İncelenecek Dosya</label>
                 <div class="m3-dropzone" id="dropzone-binary">
@@ -794,7 +799,7 @@
         </div>
 
         <!-- 3.C GÖRSEL FARK -->
-        <div id="subtab-content-diff" class="subtab-content">
+        <div id="subtab-content-diff" class="subtab-content" role="tabpanel" aria-labelledby="btn-subtab-diff">
             <div class="diff-upload-grid">
                 <div class="m3-field" style="margin-bottom: 0;">
                     <label class="field-label" for="file-diff-cover">1. Orijinal Görsel</label>
@@ -859,7 +864,7 @@
         </div>
 
         <!-- 3.D GİZLİ METİN DEDEKTÖRÜ -->
-        <div id="subtab-content-zerowidth" class="subtab-content">
+        <div id="subtab-content-zerowidth" class="subtab-content" role="tabpanel" aria-labelledby="btn-subtab-zerowidth">
             <div class="m3-field">
                 <label class="field-label" for="text-zerowidth-input">İncelenecek Metin</label>
                 <textarea id="text-zerowidth-input" placeholder="Şüpheli metni buraya yapıştırın..."></textarea>
@@ -901,7 +906,7 @@
         </div>
 
         <!-- 3.E ZSTEG DERİN TARAMA -->
-        <div id="subtab-content-zsteg" class="subtab-content">
+        <div id="subtab-content-zsteg" class="subtab-content" role="tabpanel" aria-labelledby="btn-subtab-zsteg">
             <div class="m3-banner">
                 <svg class="icon" aria-hidden="true"><use href="#ic-radar"/></svg>
                 <span>RGB, BGR, RGBA ve ABGR kanallarında 56 bit/sıra kombinasyonunu tarar; gömülü metin ve dosya imzalarını listeler.</span>
