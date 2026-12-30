@@ -17,6 +17,16 @@ describe('CryptoEngine & KeyDerivation', () => {
         await expect(CryptoEngine.decryptBuffer(enc, 'WrongPass')).rejects.toThrow();
     });
 
+    it('Invisible text STG3 (600k PBKDF2) roundtrip and wrong-password rejection', async () => {
+        const plain = new TextEncoder().encode('Görünmez Metin 600k PBKDF2 Testi');
+        const pass = 'StrongTextPass#2026';
+        const enc = await CryptoEngine.encryptTextBuffer(plain, pass);
+        expect(new TextDecoder().decode(enc.subarray(0, 4))).toBe('STG3');
+        const dec = await CryptoEngine.decryptBuffer(enc, pass);
+        expect(new TextDecoder().decode(dec)).toBe('Görünmez Metin 600k PBKDF2 Testi');
+        await expect(CryptoEngine.decryptBuffer(enc, 'WrongPass')).rejects.toThrow();
+    });
+
     it('Format v3 Single Master KDF (600k) + HKDF subkeys roundtrip', async () => {
         const salt = crypto.getRandomValues(new Uint8Array(16));
         const masterKey = await KeyDerivation.deriveMasterKeyV3('V3MasterPass', salt, 1000); // 1000 iterasyon hızlı test

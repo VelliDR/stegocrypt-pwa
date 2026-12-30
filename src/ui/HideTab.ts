@@ -8,7 +8,6 @@ import { ImageEngine } from '../codec/ImageEngine.ts';
 import { CompressionEngine } from '../codec/CompressionEngine.ts';
 import { ZeroWidthEngine } from '../stego/ZeroWidthEngine.ts';
 import { VariationSelectorEngine } from '../stego/VariationSelectorEngine.ts';
-import { CryptoEngine } from '../crypto/CryptoEngine.ts';
 import { QREngine } from '../codec/QREngine.ts';
 import type { CipherAlgorithm, DistributionMode, EmbedMethod, LsbMode, SimpleImageData } from '../types/index.ts';
 import {
@@ -350,9 +349,16 @@ export function initHideTab(): void {
                     return;
                 }
 
-                updateProgress(30, "Metin şifreleniyor (AES-256-GCM)...");
+                updateProgress(25, "Metin şifreleniyor (600.000 PBKDF2 + AES-256-GCM)...");
                 plainTextBytes = new TextEncoder().encode(secret);
-                const encryptedBytes = await CryptoEngine.encryptBuffer(plainTextBytes, pass);
+                const plainBufCopy = plainTextBytes.buffer.slice(0);
+                const encRes = await StegoWorkerClient.execute<{ encryptedBytes: ArrayBuffer }>(
+                    'ENCRYPT_TEXT',
+                    { plainBuffer: plainBufCopy, password: pass },
+                    [plainBufCopy],
+                    (pct, txt) => updateProgress(pct, txt)
+                );
+                const encryptedBytes = new Uint8Array(encRes.encryptedBytes);
 
                 let finalInvisibleText: string;
                 if (invTypeVariation.checked) {
@@ -365,6 +371,7 @@ export function initHideTab(): void {
                     const cover = textCover.value || "Selam, nasılsın?";
                     finalInvisibleText = `${cover} ${invisible}`;
                 }
+                encryptedBytes.fill(0);
 
                 textInvisibleOutput.value = finalInvisibleText;
                 const utf8Len = new TextEncoder().encode(finalInvisibleText).length;
@@ -484,7 +491,17 @@ export function initHideTab(): void {
         }
     });
 
+    let invisibleClipboardTimer: ReturnType<typeof setTimeout> | null = null;
+
+    function cancelInvisibleClipboardTimer(): void {
+        if (invisibleClipboardTimer) {
+            clearTimeout(invisibleClipboardTimer);
+            invisibleClipboardTimer = null;
+        }
+    }
+
     function resetHideSensitiveState(): void {
+        cancelInvisibleClipboardTimer();
         if (riskDebounceTimer) {
             clearTimeout(riskDebounceTimer);
             riskDebounceTimer = null;
@@ -545,7 +562,24 @@ export function initHideTab(): void {
     btnCopyInvisible.addEventListener('click', async () => {
         if (!textInvisibleOutput.value) return;
         const ok = await safeWriteClipboard(textInvisibleOutput.value);
-        showStatus(ok ? "Görünmez metin panoya kopyalandı!" : "Panoya kopyalama izni reddedildi.", ok);
+        if (ok) {
+            resetPasswordField(passHide);
+            passStrengthRow.style.display = 'none';
+            passStrengthFill.style.width = '0%';
+            passStrengthText.textContent = '';
+            textHide.value = '';
+            cancelInvisibleClipboardTimer();
+            invisibleClipboardTimer = setTimeout(() => {
+                if (document.hasFocus()) {
+                    void safeWriteClipboard('');
+                }
+                resetHideSensitiveState();
+                invisibleClipboardTimer = null;
+            }, 30000);
+            showStatus("Görünmez metin panoya kopyalandı; parola ve kaynak metin temizlendi (pano ve çıktı 30 sn içinde temizlenecektir).", true);
+        } else {
+            showStatus("Panoya kopyalama izni reddedildi.", false);
+        }
     });
 
     btnShowQr.addEventListener('click', () => {

@@ -105,6 +105,18 @@ export const StegoWorkerClient = {
             } as T;
         }
 
+        if (action === 'ENCRYPT_TEXT') {
+            const { CryptoEngine } = await import('../crypto/CryptoEngine.ts');
+            const encryptedBytes = await CryptoEngine.encryptTextBuffer(new Uint8Array(data.plainBuffer), data.password);
+            return { encryptedBytes: encryptedBytes.buffer } as T;
+        }
+
+        if (action === 'DECRYPT_TEXT') {
+            const { CryptoEngine } = await import('../crypto/CryptoEngine.ts');
+            const plainBytes = await CryptoEngine.decryptBuffer(new Uint8Array(data.encryptedBuffer), data.password);
+            return { plainBytes: plainBytes.buffer } as T;
+        }
+
         if (action === 'CALCULATE_RISK') {
             const { AdaptiveEngine } = await import('../stego/AdaptiveEngine.ts');
             const { pixelBuffer, width, height, payloadBytes, lsbMode } = data;

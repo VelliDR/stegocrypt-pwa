@@ -302,13 +302,42 @@ export const CryptoEngine = {
         return payload;
     },
 
+    /**
+     * Görünmez metin modu için OWASP önerili 600.000 iterasyonlu PBKDF2 + AES-256-GCM (STG3) paketi üretir.
+     */
+    async encryptTextBuffer(dataBytes: Uint8Array, password: string): Promise<Uint8Array> {
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const key = await this.deriveKey(password, salt, 600000);
+
+        const encrypted = await crypto.subtle.encrypt(
+            { name: 'AES-GCM', iv: iv as BufferSource },
+            key,
+            dataBytes as BufferSource
+        );
+
+        const magicBytes = new TextEncoder().encode('STG3');
+        const cipherBytes = new Uint8Array(encrypted);
+
+        const payload = new Uint8Array(36 + cipherBytes.length);
+        const view = new DataView(payload.buffer);
+
+        payload.set(magicBytes, 0);
+        view.setUint32(4, cipherBytes.length, false);
+        payload.set(salt, 8);
+        payload.set(iv, 24);
+        payload.set(cipherBytes, 36);
+
+        return payload;
+    },
+
     async decryptBuffer(payload: Uint8Array, password: string): Promise<Uint8Array> {
         if (payload.length < 36) {
             throw new Error("Paket çok kısa.");
         }
 
         const magic = new TextDecoder().decode(payload.subarray(0, 4));
-        if (magic !== 'STG1' && magic !== 'STG2' && magic !== 'STEG') {
+        if (magic !== 'STG1' && magic !== 'STG2' && magic !== 'STG3' && magic !== 'STEG') {
             throw new Error("Geçersiz veya tanınmayan StegoCrypt paketi.");
         }
 
@@ -323,7 +352,8 @@ export const CryptoEngine = {
         const iv = payload.subarray(24, 36);
         const ciphertext = payload.subarray(36, 36 + cipherLen);
 
-        const key = await this.deriveKey(password, salt, 100000);
+        const iterations = magic === 'STG3' ? 600000 : 100000;
+        const key = await this.deriveKey(password, salt, iterations);
         const decrypted = await crypto.subtle.decrypt(
             { name: 'AES-GCM', iv: iv as BufferSource },
             key,

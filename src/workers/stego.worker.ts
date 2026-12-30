@@ -6,6 +6,7 @@
 
 import { StegoEngine } from '../stego/StegoEngine.ts';
 import { AdaptiveEngine } from '../stego/AdaptiveEngine.ts';
+import { CryptoEngine } from '../crypto/CryptoEngine.ts';
 import { PngCodec } from '../codec/PngCodec.ts';
 import { SteganalysisEngine } from '../forensics/SteganalysisEngine.ts';
 import { BinaryInspector } from '../forensics/BinaryInspector.ts';
@@ -58,6 +59,32 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>): Promise<void> => {
                     }
                 },
                 [decryptedBytes.buffer, imageData.data.buffer]
+            );
+
+        } else if (action === 'ENCRYPT_TEXT') {
+            const { plainBuffer, password } = data;
+            sendProgress(id, 35, "Metin şifreleniyor (600.000 PBKDF2 + AES-256-GCM)...");
+            const encryptedBytes = await CryptoEngine.encryptTextBuffer(new Uint8Array(plainBuffer), password);
+            self.postMessage(
+                {
+                    type: 'SUCCESS',
+                    id,
+                    result: { encryptedBytes: encryptedBytes.buffer }
+                },
+                [encryptedBytes.buffer]
+            );
+
+        } else if (action === 'DECRYPT_TEXT') {
+            const { encryptedBuffer, password } = data;
+            sendProgress(id, 55, "Metin şifresi çözülüyor (PBKDF2 + AES-256-GCM)...");
+            const plainBytes = await CryptoEngine.decryptBuffer(new Uint8Array(encryptedBuffer), password);
+            self.postMessage(
+                {
+                    type: 'SUCCESS',
+                    id,
+                    result: { plainBytes: plainBytes.buffer }
+                },
+                [plainBytes.buffer]
             );
 
         } else if (action === 'ANALYZE_CHI_SQUARE') {
@@ -250,11 +277,15 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>): Promise<void> => {
         if (data) {
             if (data.rawBuffer instanceof ArrayBuffer) new Uint8Array(data.rawBuffer).fill(0);
             if (data.rawDecoy instanceof ArrayBuffer) new Uint8Array(data.rawDecoy).fill(0);
+            if (data.plainBuffer instanceof ArrayBuffer) new Uint8Array(data.plainBuffer).fill(0);
+            if (data.encryptedBuffer instanceof ArrayBuffer) new Uint8Array(data.encryptedBuffer).fill(0);
             data.pass = null;
             data.passDecoy = null;
             data.password = null;
             data.rawBuffer = null;
             data.rawDecoy = null;
+            data.plainBuffer = null;
+            data.encryptedBuffer = null;
         }
     }
 };

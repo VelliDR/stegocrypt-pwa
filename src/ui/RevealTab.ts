@@ -8,7 +8,6 @@ import { ImageEngine } from '../codec/ImageEngine.ts';
 import { CompressionEngine } from '../codec/CompressionEngine.ts';
 import { ZeroWidthEngine } from '../stego/ZeroWidthEngine.ts';
 import { VariationSelectorEngine } from '../stego/VariationSelectorEngine.ts';
-import { CryptoEngine } from '../crypto/CryptoEngine.ts';
 import { QREngine } from '../codec/QREngine.ts';
 import type { SimpleImageData } from '../types/index.ts';
 import {
@@ -171,8 +170,16 @@ export function initRevealTab(): void {
                     encryptedBytes = ZeroWidthEngine.extractZeroWidth(rawText);
                 }
 
-                updateProgress(70, "Şifre çözülüyor (AES-256-GCM)...");
-                const plainBytes = await CryptoEngine.decryptBuffer(encryptedBytes, pass);
+                updateProgress(55, "Şifre çözülüyor (PBKDF2 + AES-256-GCM)...");
+                const encBufCopy = encryptedBytes.buffer.slice(encryptedBytes.byteOffset, encryptedBytes.byteOffset + encryptedBytes.byteLength);
+                encryptedBytes.fill(0);
+                const decRes = await StegoWorkerClient.execute<{ plainBytes: ArrayBuffer }>(
+                    'DECRYPT_TEXT',
+                    { encryptedBuffer: encBufCopy, password: pass },
+                    [encBufCopy],
+                    (pct, txt) => updateProgress(pct, txt)
+                );
+                const plainBytes = new Uint8Array(decRes.plainBytes);
                 const decryptedStr = new TextDecoder().decode(plainBytes);
                 plainBytes.fill(0);
 

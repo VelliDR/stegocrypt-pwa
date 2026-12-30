@@ -622,4 +622,70 @@ export function initInspectTab(): void {
             btnStartZsteg.disabled = false;
         }
     });
+
+    const btnClearInspect = document.getElementById('btn-clear-inspect') as HTMLButtonElement | null;
+    if (btnClearInspect) {
+        btnClearInspect.addEventListener('click', () => {
+            inspectRenderNonce++;
+            diffRenderNonce++;
+            if (diffAmpTimer) {
+                clearTimeout(diffAmpTimer);
+                diffAmpTimer = null;
+            }
+
+            if (currentInspectImageData) {
+                currentInspectImageData.data.fill(0);
+                currentInspectImageData = null;
+            }
+            fileInspectInput.value = '';
+            dropzoneInspect.classList.remove('has-file');
+            if (labelInspectFile) labelInspectFile.textContent = 'Görsel seçin veya sürükleyip bırakın';
+            getEl('inspect-controls').style.display = 'none';
+            const inspectCtx = canvasInspect.getContext('2d');
+            if (inspectCtx) inspectCtx.clearRect(0, 0, canvasInspect.width, canvasInspect.height);
+
+            fileBinaryInput.value = '';
+            dropzoneBinary.classList.remove('has-file');
+            if (labelBinaryFile) labelBinaryFile.textContent = 'PNG veya JPEG dosyasını seçin';
+            containerBinaryResults.style.display = 'none';
+            binaryOverlayCard.style.display = 'none';
+            binaryChunksTbody.textContent = '';
+
+            if (diffOrigImageData) {
+                diffOrigImageData.data.fill(0);
+                diffOrigImageData = null;
+            }
+            if (diffStegoImageData) {
+                diffStegoImageData.data.fill(0);
+                diffStegoImageData = null;
+            }
+            cachedDiffResult = null;
+            fileDiffCover.value = '';
+            fileDiffStego.value = '';
+            dropzoneDiffOrig.classList.remove('has-file');
+            dropzoneDiffStego.classList.remove('has-file');
+            labelDiffCover.textContent = 'Orijinal (Cover)';
+            labelDiffStego.textContent = 'Şüpheli (Stego)';
+            containerDiffResults.style.display = 'none';
+            const diffCtx = canvasDiff.getContext('2d');
+            if (diffCtx) diffCtx.clearRect(0, 0, canvasDiff.width, canvasDiff.height);
+
+            textZerowidthInput.value = '';
+            textZerowidthClean.value = '';
+            textSmuggledPayload.value = '';
+            containerZerowidthResults.style.display = 'none';
+
+            if (zstegImageData) {
+                zstegImageData.data.fill(0);
+                zstegImageData = null;
+            }
+            fileZstegInput.value = '';
+            dropzoneZsteg.classList.remove('has-file');
+            labelZstegFile.textContent = 'PNG görselini seçin veya sürükleyin';
+            containerZstegResults.style.display = 'none';
+            tbodyZstegResults.textContent = '';
+
+            showStatus("Analiz verileri ve bellekteki görsel tamponları temizlendi.", true);
+        });
+    }
 }

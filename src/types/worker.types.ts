@@ -6,6 +6,8 @@
 export type WorkerAction =
     | 'ENCRYPT_V3'
     | 'DECRYPT_AUTO'
+    | 'ENCRYPT_TEXT'
+    | 'DECRYPT_TEXT'
     | 'ANALYZE_CHI_SQUARE'
     | 'RENDER_BIT_PLANE'
     | 'ANALYZE_RS'
